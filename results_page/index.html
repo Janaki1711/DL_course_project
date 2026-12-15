@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underwater restoration results</title>
-<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, the dataset organisation, results bars and example restorations. A project showcase or results poster in ocean colours.">
+<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, the dataset organisation, plain explanations of each model and each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +74,24 @@ nav a:hover,nav a:focus-visible{background:var(--sand)}
 .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}
 .diff div{border-top:2px solid var(--line);padding-top:14px}
 .diff p{color:var(--soft);font-size:15px}
+/* models + metrics */
+.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.mod{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.mod p{color:var(--soft);font-size:15px}
+.mod .q{color:var(--ink);font-weight:500}
+.mod .out{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.met{background:var(--sand);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.met .dir{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--bg)}
+.met p{color:var(--soft);font-size:15px}
+.met .ex{margin-top:auto;padding-top:10px;color:var(--ink);font-size:15px}
+.met .ex b{font-family:Sora,sans-serif}
+.met.warn .dir{color:var(--coral)}
+.tip{margin-top:18px;color:var(--soft);font-size:15px;max-width:80ch}
+.tip strong{color:var(--ink)}
+@media(max-width:1100px){.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.mods,.mets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mods,.mets{grid-template-columns:minmax(0,1fr)}}
 /* results */
 .res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .tg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
@@ -151,7 +169,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
 </header>
 
 <nav aria-label="Sections"><div class="scroll">
- <a href="#did">What we did</a><a href="#data">Data</a><a href="#different">What we did differently</a><a href="#results">Results</a><a href="#see">Examples</a><a href="#next">Next steps</a>
+ <a href="#did">What we did</a><a href="#data">Data</a><a href="#models">The models</a><a href="#different">What we did differently</a><a href="#metrics">How we scored</a><a href="#results">Results</a><a href="#see">Examples</a><a href="#next">Next steps</a>
 </div></nav>
 
 <section class="band" id="did"><div class="wrap">
@@ -182,7 +200,19 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
  <p class="rules"><strong>Pairs matched by file name</strong> (all 2,000 HICRD pairs checked). <strong>No colour normalisation</strong>: the models must learn the colour correction themselves.</p>
 </div></section>
 
-<section class="band" id="different"><div class="wrap">
+<section class="band" id="models"><div class="wrap">
+ <h2>The models, in one line each</h2>
+ <p class="lead">All five take the underwater photo as input and use the same U-Net. Only the way they learn is different.</p>
+ <div class="mods">
+  <div class="mod"><h3>Autoencoder</h3><p class="q">Make the output match the clean photo.</p><p>Learns directly from the error against the reference.</p><p class="out">Accurate and fast.</p></div>
+  <div class="mod"><h3>Autoencoder, no skips</h3><p class="q">Same, with the U-Net shortcuts removed.</p><p>Must redraw everything from the compressed summary, so it cannot copy the haze through.</p><p class="out">Best overall.</p></div>
+  <div class="mod"><h3>Conditional VAE</h3><p class="q">Allow several possible answers.</p><p>Adds a random code, so it can produce variations of the output.</p><p class="out">Good on EUVP, green tint on new water.</p></div>
+  <div class="mod"><h3>Conditional GAN</h3><p class="q">Fool a critic that spots fakes.</p><p>A second network judges real or fake; the restorer learns to look realistic.</p><p class="out">Realistic, slight brown shift.</p></div>
+  <div class="mod"><h3>Conditional diffusion</h3><p class="q">Start from noise, clean it in 50 steps.</p><p>Removes noise a little at a time, guided by the photo.</p><p class="out">Slowest; invents detail on new scenes.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="different" style="background:var(--sand)"><div class="wrap">
  <h2>What we did differently</h2>
  <p class="lead">Most comparisons pit different architectures, data and metric code against each other. We controlled for all of that.</p>
  <div class="diff">
@@ -193,6 +223,20 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
   <div><h3>Ablation: removed the skips</h3><p>The skip connections turned out <strong>not</strong> to be essential; without them the AE was best overall.</p></div>
   <div><h3>Found and fixed a diffusion failure</h3><p>Standard noise prediction collapsed to 15.3 dB. Switching to v-prediction fixed it (23.9 dB). Shown below.</p></div>
  </div>
+</div></section>
+
+<section class="band" id="metrics"><div class="wrap">
+ <h2>How we scored the models</h2>
+ <p class="lead">Six measures, each checking something different. PSNR, SSIM and LPIPS compare the output with the clean reference photo; UIQM and UCIQE judge an image on its own.</p>
+ <div class="mets">
+  <div class="met"><h3>PSNR</h3><span class="dir">Higher is better · in dB</span><p>Pixel accuracy: how far each pixel's colour value (0–255) is from the reference, averaged over the image. Every +6 dB halves the error.</p><p class="ex">EUVP: input <b>20.1 dB</b> → our best <b>26.1 dB</b>, the average pixel error falls from about 25 to 13.</p></div>
+  <div class="met"><h3>SSIM</h3><span class="dir">Higher is better · 0 to 1</span><p>Structure: compares small patches for brightness, contrast and edges. 1 means identical structure.</p><p class="ex">EUVP: input <b>0.80</b> → our models up to <b>0.88</b>.</p></div>
+  <div class="met"><h3>LPIPS</h3><span class="dir">Lower is better · 0 = identical</span><p>Perceptual difference: a pretrained network compares the two images the way a person would see them.</p><p class="ex">EUVP: input <b>0.30</b> → our best <b>0.16</b>, the visible difference roughly halved.</p></div>
+  <div class="met warn"><h3>UIQM and UCIQE</h3><span class="dir">No reference needed</span><p>Score one image alone on colourfulness, sharpness and contrast. Used for UIEB, which has no clean photos.</p><p class="ex">Can be fooled: the failed diffusion model, with wrong colours, got the <b>highest</b> UIQM.</p></div>
+  <div class="met"><h3>Speed</h3><span class="dir">Lower is better · ms per image</span><p>Time to restore one 256×256 image on one GPU. Under about 33 ms is fast enough for live video.</p><p class="ex">Our best <b>5.9 ms</b>, diffusion <b>335 ms</b>.</p></div>
+  <div class="met"><h3>Significance test</h3><span class="dir">p below 0.05 = a real difference</span><p>Wilcoxon signed-rank test: compares two models image by image on the same test photos, to check a gap is not luck.</p><p class="ex">Most gaps are real. Two ties: no-skip AE vs CVAE on EUVP, no-skip AE vs GAN on HICRD.</p></div>
+ </div>
+ <p class="tip"><strong>How the overall winner was picked:</strong> each of our five models was ranked on seven factors (PSNR, SSIM and LPIPS on EUVP and on HICRD, plus speed) and the ranks were averaged.</p>
 </div></section>
 
 <section class="band" id="results" style="background:var(--sand)"><div class="wrap res">
