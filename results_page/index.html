@@ -274,7 +274,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
  <div class="tests">
   <div class="test"><span class="role">Test · same source</span><b>515</b><h3>EUVP test pairs</h3><p>Released with EUVP, together with outputs of five published methods, which we re-scored with our own metric code.</p></div>
   <div class="test"><span class="role">Test · unseen site</span><b>300</b><h3>HICRD pairs</h3><p>Different reef, camera and water. Its 1,700 training pairs were deliberately <strong>not</strong> used, so it measures generalisation.</p></div>
-  <div class="test"><span class="role">Test · real world</span><b>890</b><h3>UIEB raw images</h3><p>No reference images available, so judged by no-reference metrics (UIQM, UCIQE) and by eye only.</p></div>
+  <div class="test"><span class="role">Test · real world</span><b>890</b><h3>UIEB raw images</h3><p>No true clean photos: its "references" are the best-looking output of 12 older enhancement methods, picked by volunteers. We use the raw photos only, judged by UIQM, UCIQE and by eye.</p></div>
  </div>
  <p class="rules"><strong>Pairs matched by file name</strong> (all 2,000 HICRD pairs checked). <strong>No colour normalisation</strong>: the models must learn the colour correction themselves.</p>
 </div></section>
@@ -350,7 +350,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
   <div class="met"><h3>PSNR</h3><span class="dir">Higher is better · in dB</span><p>Pixel accuracy: how far each pixel's colour value (0–255) is from the reference, averaged over the image. Every +6 dB halves the error.</p><p class="ex">EUVP: input <b>20.1 dB</b> → our best <b>26.1 dB</b>, the average pixel error falls from about 25 to 13.</p></div>
   <div class="met"><h3>SSIM</h3><span class="dir">Higher is better · 0 to 1</span><p>Structure: compares small patches for brightness, contrast and edges. 1 means identical structure.</p><p class="ex">EUVP: input <b>0.80</b> → our models up to <b>0.88</b>.</p></div>
   <div class="met"><h3>LPIPS</h3><span class="dir">Lower is better · 0 = identical</span><p>Perceptual difference: a pretrained network compares the two images the way a person would see them.</p><p class="ex">EUVP: input <b>0.30</b> → our best <b>0.16</b>, the visible difference roughly halved.</p></div>
-  <div class="met warn"><h3>UIQM and UCIQE</h3><span class="dir">No reference needed</span><p>Score one image alone on colourfulness, sharpness and contrast. Used for UIEB, which has no clean photos.</p><p class="ex">Can be fooled: the failed diffusion model, with wrong colours, got the <b>highest</b> UIQM.</p></div>
+  <div class="met warn"><h3>UIQM and UCIQE</h3><span class="dir">No reference needed</span><p>Score one image alone on colourfulness, sharpness and contrast. Used for UIEB, which has no true clean photos.</p><p class="ex">Can be fooled: the failed diffusion model, with wrong colours, got the <b>highest</b> UIQM.</p></div>
   <div class="met"><h3>Speed</h3><span class="dir">Lower is better · ms per image</span><p>Time to restore one 256×256 image on one GPU. Under about 33 ms is fast enough for live video.</p><p class="ex">Our best <b>5.9 ms</b>, diffusion <b>335 ms</b>.</p></div>
   <div class="met"><h3>Significance test</h3><span class="dir">p below 0.05 = a real difference</span><p>Wilcoxon signed-rank test: compares two models image by image on the same test photos, to check a gap is not luck.</p><p class="ex">Most gaps are real. Two ties: no-skip AE vs CVAE on EUVP, no-skip AE vs GAN on HICRD.</p></div>
  </div>
@@ -394,7 +394,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
  <figure class="fig"><div class="scroll"><img src="img/qual_hicrd.jpg" alt="Grid of HICRD images restored by our models"></div>
   <figcaption><b>HICRD, never seen in training:</b> the single-pass models stay faithful. Diffusion <b>invents</b> red and orange corals that are not there; the CVAE keeps a green tint.</figcaption></figure>
  <figure class="fig"><div class="scroll"><img src="img/qual_uieb.jpg" alt="Grid of real UIEB underwater photos restored by our models"></div>
-  <figcaption><b>UIEB, real photos with no clean version:</b> judged by eye. The autoencoder, GAN and diffusion push some scenes towards red; the no-skip autoencoder and the CVAE stay more natural.</figcaption></figure>
+  <figcaption><b>UIEB, real photos with no true clean version:</b> judged by eye. The autoencoder, GAN and diffusion push some scenes towards red; the no-skip autoencoder and the CVAE stay more natural.</figcaption></figure>
  <div class="two">
   <img src="img/ablation_diffusion.jpg" alt="Input, failed eps-diffusion, fixed v-diffusion and reference for four images">
   <div>
@@ -451,8 +451,8 @@ const R = {
   ["Diffusion (ε, failed)","abl",0,0,0,3.017,0.293]]
 };
 const MI = {PSNR:[2,"dB, higher is better: how close every pixel is to the reference.",2],SSIM:[3,"higher is better: how well structure and contrast are kept.",3],LPIPS:[4,"lower is better: how different it looks to a person.",3],
- UIQM:[5,"higher means more colourful, sharp and contrasty, judged on the image alone. UIEB has no clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: the failed diffusion model, with wrong colours, scores highest.",2],
- UCIQE:[6,"higher means more colourful and contrasty, judged on the image alone. UIEB has no clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: these scores reward strong colour, not correct colour.",3]};
+ UIQM:[5,"higher means more colourful, sharp and contrasty, judged on the image alone. UIEB has no true clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: the failed diffusion model, with wrong colours, scores highest.",2],
+ UCIQE:[6,"higher means more colourful and contrasty, judged on the image alone. UIEB has no true clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: these scores reward strong colour, not correct colour.",3]};
 const RANK = [["AE, no skips",1.29],["AE",2.14],["CVAE",3.43],["cGAN",3.57],["Diffusion",4.57]];
 let set = "euvp", met = "PSNR", side = "best", img = 4;
 const $ = s => document.querySelector(s);
@@ -685,7 +685,7 @@ nDraw();
 const $ = s => document.querySelector(s);
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ST = [
- {t:"Collect the data", d:"Three public datasets. EUVP: 11,435 pairs of underwater photo + clean photo to learn from. HICRD: a different reef and camera, 300 test pairs. UIEB: 890 real underwater photos with no clean version.", x:0},
+ {t:"Collect the data", d:"Three public datasets. EUVP: 11,435 pairs of underwater photo + clean photo to learn from. HICRD: a different reef and camera, 300 test pairs. UIEB: 890 real underwater photos with no true clean version.", x:0},
  {t:"Organise: split and lock", d:"EUVP is split 95 / 5: 10,864 pairs to train on and 571 to pick the best epoch. All three test sets are locked away until the very end; HICRD's own training pairs are never used.", x:8},
  {t:"Train five models on one U-Net", d:"Every model uses the same U-Net, one GPU each: AE and AE-no-skips on GPU 0, GAN then VAE on GPU 1, diffusion on GPU 2. 16 photos per step; 60 epochs each, 200 for diffusion.", x:16},
  {t:"Test: restore and score", d:"Each trained model restores every test photo once (515 EUVP, 300 HICRD, 890 UIEB). Outputs are scored with PSNR, SSIM, LPIPS, UIQM, UCIQE and speed, plus significance tests.", x:24},
