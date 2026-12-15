@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Underwater restoration results</title>
+<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, the dataset organisation, results bars and example restorations. A project showcase or results poster in ocean colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#071b24);--ink:light-dark(#0c2430,#e6f1f4);--soft:light-dark(#4b6470,#9fb7c0);
+ --sea:#0b3d4f;--sea2:#0f5468;--sand:light-dark(#f3efe6,#0d2a35);--line:light-dark(#d9e3e7,#1d3d4a);
+ --coral:#ff6a3d;--ours:light-dark(#0f7f8f,#3cc3cf);--pub:light-dark(#9aa9b0,#5d7682)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(26px,3vw,36px);margin-bottom:10px}h3{font-size:18px;margin-bottom:4px}
+p{margin:0}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:68ch;margin-bottom:26px}
+/* hero */
+.hero{background:linear-gradient(180deg,var(--sea),#072a37);color:#eaf6f8}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p.sub{color:#b9d6dd;font-size:17px;margin:16px 0 26px;max-width:46ch}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+.kpi b{display:block;font:700 clamp(28px,3.2vw,38px)/1 Sora,sans-serif;color:#fff}
+.kpi b em{font-style:normal;color:var(--coral)}
+.kpi span{font-size:14px;color:#a8c8d0}
+.cmp{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#04161d;box-shadow:0 18px 40px #0007;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:auto}
+.cmp .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
+.cmp .bar::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0006}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp .tag{position:absolute;bottom:10px;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#000a;color:#fff;pointer-events:none}
+.cmp .l{left:10px}.cmp .r{right:10px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.thumbs{display:flex;gap:8px}
+.thumbs button{width:48px;height:48px;padding:0;border-radius:8px;border:2px solid transparent;overflow:hidden;cursor:pointer;background:none}
+.thumbs button[aria-pressed=true]{border-color:var(--coral)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.seg{display:inline-flex;border:1px solid #ffffff40;border-radius:99px;padding:3px;margin-left:auto}
+.seg button{font:600 14px Inter,sans-serif;border:0;border-radius:99px;padding:9px 14px;min-height:40px;background:none;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--sea)}
+.note{font-size:13px;color:#9cc0c8;margin-top:8px}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:10px 12px;border-radius:8px}
+nav a:hover,nav a:focus-visible{background:var(--sand)}
+.scroll{overflow-x:auto}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:s}
+.step{background:var(--sand);border-radius:12px;padding:18px}
+.step small{display:block;color:var(--coral);font-weight:700;font-size:14px;margin-bottom:6px}
+.step p{color:var(--soft);font-size:15px}
+/* data */
+.split{display:flex;height:64px;border-radius:10px;overflow:hidden;font-weight:600;margin:8px 0 6px}
+.split div{display:flex;align-items:center;padding:0 14px;color:#fff;white-space:nowrap}
+.legend-row{display:flex;justify-content:space-between;color:var(--soft);font-size:14px;flex-wrap:wrap;gap:6px}
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.test{border:1px solid var(--line);border-radius:12px;padding:18px}
+.test b{font:700 30px/1 Sora,sans-serif;display:block;margin:6px 0}
+.test .role{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--sand)}
+.test p{color:var(--soft);font-size:15px;margin-top:8px}
+.rules{margin-top:18px;color:var(--soft);font-size:15px}
+.rules strong{color:var(--ink)}
+/* different */
+.diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}
+.diff div{border-top:2px solid var(--line);padding-top:14px}
+.diff p{color:var(--soft);font-size:15px}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.tg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.tg .seg{margin:0;border-color:var(--line)}
+.tg .seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.bars{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.row .tr{position:relative;height:26px}
+.row .fill{height:100%;border-radius:0 6px 6px 0;background:var(--pub)}
+.row.ours .fill{background:var(--ours)}
+.row.ours .nm{font-weight:600}
+.row.top .fill{background:var(--coral)}
+.row.inp .fill{background:none;border:2px dashed var(--pub)}
+.row.abl{opacity:.55}
+.row .v{position:absolute;top:50%;transform:translateY(-50%);font-weight:600;font-size:14px;padding-left:8px;white-space:nowrap}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.verdict{background:var(--sea);color:#eaf6f8;border-radius:14px;padding:24px}
+.verdict h3{font-size:22px;color:#fff;margin-bottom:8px}
+.verdict p{color:#c3dde3;font-size:15px}
+.rk{display:grid;gap:8px;margin-top:18px}
+.rk .row{grid-template-columns:7.5em minmax(0,1fr);color:#eaf6f8}
+.rk .fill{background:#5fa9b6}.rk .top .fill{background:var(--coral)}
+.rk small{display:block;color:#9cc0c8;font-size:13px;margin-top:10px}
+/* gallery */
+.fig{margin:0 0 34px}
+.fig .scroll img{min-width:760px;border-radius:8px}
+.fig figcaption{color:var(--soft);font-size:15px;margin-top:10px;max-width:80ch}
+.fig figcaption b{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center}
+.two img{border-radius:8px}
+.next{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.next div{background:var(--sand);border-radius:12px;padding:18px}
+.next p{color:var(--soft);font-size:15px}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid var(--coral);outline-offset:2px}
+@media(max-width:900px){.hero .wrap,.res,.two{grid-template-columns:minmax(0,1fr)}.steps,.next{grid-template-columns:repeat(2,minmax(0,1fr))}.diff,.tests{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.steps,.next{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7.5em minmax(0,1fr);font-size:14px}.seg{margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .35s ease}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>The simplest model restored underwater images best</h1>
+   <p class="sub">We trained four generative models (autoencoder, VAE, GAN, diffusion) on one shared U-Net and tested them on three datasets, including a dive site they never saw.</p>
+   <div class="kpis">
+    <div class="kpi"><b>4 <em>of 5</em></b><span>of our models beat every published method on EUVP</span></div>
+    <div class="kpi"><b>26.08 dB</b><span>best PSNR (AE without skips) vs 24.22 dB best published</span></div>
+    <div class="kpi"><b>+5.7 dB</b><span>gain on the unseen HICRD site, 18.4 → 24.1 dB</span></div>
+    <div class="kpi"><b>5.9 ms</b><span>per image for the best model, about 57× faster than diffusion</span></div>
+   </div>
+  </div>
+  <div>
+   <div class="cmp" id="cmp" style="--x:50%">
+    <img id="imB" alt="Restored image" src="img/e4_best.jpg">
+    <img id="imA" class="top" alt="Degraded input image" src="img/e4_in.jpg">
+    <div class="bar"></div>
+    <span class="tag l">Degraded input</span><span class="tag r" id="tagR">AE, no skips (ours)</span>
+    <input id="sl" type="range" min="0" max="100" value="50" aria-label="Drag to compare the degraded input with the restoration">
+   </div>
+   <div class="ctrl">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="seg" id="right" role="group" aria-label="Right side shows">
+     <button type="button" data-k="best" aria-pressed="true">Our best</button>
+     <button type="button" data-k="diff" aria-pressed="false">Diffusion</button>
+     <button type="button" data-k="gt" aria-pressed="false">Reference</button>
+    </div>
+   </div>
+   <p class="note">Drag across the image. EUVP test images, taken at regular intervals, not hand-picked.</p>
+  </div>
+ </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+ <a href="#did">What we did</a><a href="#data">Data</a><a href="#different">What we did differently</a><a href="#results">Results</a><a href="#see">Examples</a><a href="#next">Next steps</a>
+</div></nav>
+
+<section class="band" id="did"><div class="wrap">
+ <h2>What we did</h2>
+ <p class="lead">Water absorbs red light and scatters the rest, so photos turn blue-green and hazy (I = J·t + B(1−t)). We learn to recover the true scene J from the photo I using paired examples.</p>
+ <div class="steps">
+  <div class="step"><small>Step 1</small><h3>Organise the data</h3><p>11,435 paired EUVP images for training and validation; three separate test sets kept aside.</p></div>
+  <div class="step"><small>Step 2</small><h3>One shared U-Net</h3><p>Same encoder–decoder (44–58 M parameters) inside every model, so only the learning method differs.</p></div>
+  <div class="step"><small>Step 3</small><h3>Train four model families</h3><p>Autoencoder (+ a no-skip version), conditional VAE, conditional GAN, conditional diffusion. One GPU each.</p></div>
+  <div class="step"><small>Step 4</small><h3>Test and compare</h3><p>PSNR, SSIM, LPIPS, UIQM, UCIQE and speed on three test sets, with significance tests and visual checks.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="data" style="background:var(--sand)"><div class="wrap">
+ <h2>How the data was organised</h2>
+ <p class="lead">Training and model selection only ever see EUVP. Every test set is used once, at the end.</p>
+ <h3>EUVP paired · 11,435 image pairs</h3>
+ <div class="split" aria-label="Training 10,864 pairs, validation 571 pairs">
+  <div style="width:95%;background:var(--sea2)">Training · 10,864 pairs</div>
+  <div style="width:5%;background:var(--coral);padding:0" title="Validation 571 pairs"></div>
+ </div>
+ <div class="legend-row"><span>Random 256×256 crops and flips, batch 16</span><span><b style="color:var(--coral)">■</b> Validation · 571 pairs (5 %), only to pick the best epoch</span></div>
+ <div class="tests">
+  <div class="test"><span class="role">Test · same source</span><b>515</b><h3>EUVP test pairs</h3><p>Released with EUVP, together with outputs of five published methods, which we re-scored with our own metric code.</p></div>
+  <div class="test"><span class="role">Test · unseen site</span><b>300</b><h3>HICRD pairs</h3><p>Different reef, camera and water. Its 1,700 training pairs were deliberately <strong>not</strong> used, so it measures generalisation.</p></div>
+  <div class="test"><span class="role">Test · real world</span><b>890</b><h3>UIEB raw images</h3><p>No reference images available, so judged by no-reference metrics (UIQM, UCIQE) and by eye only.</p></div>
+ </div>
+ <p class="rules"><strong>Pairs matched by file name</strong> (all 2,000 HICRD pairs checked). <strong>No colour normalisation</strong>: the models must learn the colour correction themselves.</p>
+</div></section>
+
+<section class="band" id="different"><div class="wrap">
+ <h2>What we did differently</h2>
+ <p class="lead">Most comparisons pit different architectures, data and metric code against each other. We controlled for all of that.</p>
+ <div class="diff">
+  <div><h3>One backbone for all four</h3><p>Same U-Net, similar size. A better score comes from the learning method, not a bigger network.</p></div>
+  <div><h3>Tested on a site never seen</h3><p>HICRD checks whether the models generalise, not just whether they fit EUVP.</p></div>
+  <div><h3>Significance tests, not just averages</h3><p>Paired Wilcoxon tests over the same images show which gaps are real; two are statistical ties.</p></div>
+  <div><h3>Published methods re-scored fairly</h3><p>FUnIE-GAN, UGAN, Deep-SESR outputs scored with our code, so every number is computed the same way.</p></div>
+  <div><h3>Ablation: removed the skips</h3><p>The skip connections turned out <strong>not</strong> to be essential; without them the AE was best overall.</p></div>
+  <div><h3>Found and fixed a diffusion failure</h3><p>Standard noise prediction collapsed to 15.3 dB. Switching to v-prediction fixed it (23.9 dB). Shown below.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="results" style="background:var(--sand)"><div class="wrap res">
+ <div>
+  <h2>Results</h2>
+  <div class="tg">
+   <div class="seg" id="setSel" role="group" aria-label="Test set">
+    <button type="button" data-v="euvp" aria-pressed="true">EUVP test</button>
+    <button type="button" data-v="hicrd" aria-pressed="false">HICRD (unseen)</button>
+   </div>
+   <div class="seg" id="metSel" role="group" aria-label="Metric">
+    <button type="button" data-v="PSNR" aria-pressed="true">PSNR</button>
+    <button type="button" data-v="SSIM" aria-pressed="false">SSIM</button>
+    <button type="button" data-v="LPIPS" aria-pressed="false">LPIPS</button>
+   </div>
+  </div>
+  <p id="metNote" class="lead" style="margin-bottom:14px"></p>
+  <div class="bars" id="bars"></div>
+  <div class="key"><span><i style="background:var(--coral)"></i>best</span><span><i style="background:var(--ours)"></i>ours</span><span><i style="background:var(--pub)"></i>published</span><span><i style="border:2px dashed var(--pub)"></i>no restoration</span></div>
+ </div>
+ <div class="verdict">
+  <h3>Best overall: autoencoder without skips</h3>
+  <p>Ranked on seven factors (PSNR, SSIM, LPIPS on both test sets, plus speed), it comes first on five. Diffusion looks good (LPIPS on par with the AE) but is least faithful, slowest, and invents content on unseen scenes.</p>
+  <div class="rk" id="rank"></div>
+  <small>Average rank, 1 = best of our five.</small>
+ </div>
+</div></section>
+
+<section class="band" id="see"><div class="wrap">
+ <h2>See the difference</h2>
+ <p class="lead">Every method on the same test images.</p>
+ <figure class="fig"><div class="scroll"><img src="img/qual_euvp.jpg" alt="Grid of EUVP test images restored by every method"></div>
+  <figcaption><b>EUVP:</b> all of our models remove the colour cast and are hard to tell apart; the published methods (columns 2–4) drift further from the reference colours.</figcaption></figure>
+ <figure class="fig"><div class="scroll"><img src="img/qual_hicrd.jpg" alt="Grid of HICRD images restored by our models"></div>
+  <figcaption><b>HICRD, never seen in training:</b> the single-pass models stay faithful. Diffusion <b>invents</b> red and orange corals that are not there; the CVAE keeps a green tint.</figcaption></figure>
+ <div class="two">
+  <img src="img/ablation_diffusion.jpg" alt="Input, failed eps-diffusion, fixed v-diffusion and reference for four images">
+  <div>
+   <h3 style="font-size:22px;margin-bottom:10px">Why the first diffusion model failed</h3>
+   <p class="lead" style="margin-bottom:12px">The standard version predicts the added noise. At the last step the image is pure noise, so that prediction says nothing about the scene and the colours come out wrong (15.3 dB, worse than doing nothing).</p>
+   <p class="lead" style="margin-bottom:0">Predicting <b>v</b> instead forces the network to restore from the input at that step. Same network, same data: 23.9 dB. Curiously, the failed model scored the <b>highest</b> on UIQM, which shows no-reference metrics can mislead.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="next" style="background:var(--sand)"><div class="wrap">
+ <h2>How it can be improved</h2>
+ <p class="lead">The gap to close is generalisation to new sites, and the speed of diffusion.</p>
+ <div class="next">
+  <div><h3>More varied data</h3><p>Add HICRD and LSUI training pairs so the models see more water types and cameras.</p></div>
+  <div><h3>Physics-guided training</h3><p>Predict t and B and invert I = J·t + B(1−t), to keep colours honest and stop hallucination.</p></div>
+  <div><h3>Faster diffusion</h3><p>Start from the degraded image and distil to a few steps, instead of 50 passes per image.</p></div>
+  <div><h3>More seeds</h3><p>Train each model 2–3 times so gaps under 0.3 dB can be trusted.</p></div>
+ </div>
+</div></section>
+
+<footer class="band" style="padding-block:24px"><div class="wrap">Numbers from our evaluation: EUVP test 515 pairs, HICRD test 300 pairs, UIEB 890 images; one NVIDIA RTX 6000 Ada GPU, batch size 1 for timing. Published methods: their released EUVP outputs, re-scored with our code.</div></footer>
+
+<script>
+{
+const R = {
+ euvp: [
+  ["Input (no restoration)","inp",20.069,0.802,0.303],["FUnIE-GAN","pub",23.527,0.814,0.196],["FUnIE-GAN-UP","pub",21.424,0.810,0.249],
+  ["UGAN","pub",23.587,0.828,0.229],["UGAN-P","pub",23.602,0.826,0.233],["Deep-SESR","pub",24.218,0.822,0.191],
+  ["AE","ours",25.792,0.873,0.167],["AE, no skips","ours",26.079,0.878,0.161],["CVAE","ours",26.014,0.880,0.168],
+  ["cGAN","ours",25.125,0.867,0.173],["Diffusion (v)","ours",23.905,0.819,0.168],["Diffusion (ε, failed)","abl",15.282,0.696,0.414]],
+ hicrd: [
+  ["Input (no restoration)","inp",18.436,0.774,0.309],["AE","ours",24.090,0.871,0.255],["AE, no skips","ours",23.798,0.894,0.246],
+  ["CVAE","ours",23.159,0.825,0.365],["cGAN","ours",23.491,0.865,0.292],["Diffusion (v)","ours",21.558,0.814,0.345],
+  ["Diffusion (ε, failed)","abl",15.444,0.810,0.358]]
+};
+const MI = {PSNR:[2,"dB, higher is better: how close every pixel is to the reference.",2],SSIM:[3,"higher is better: how well structure and contrast are kept.",3],LPIPS:[4,"lower is better: how different it looks to a person.",3]};
+const RANK = [["AE, no skips",1.29],["AE",2.14],["CVAE",3.43],["cGAN",3.57],["Diffusion",4.57]];
+let set = "euvp", met = "PSNR", side = "best", img = 4;
+const $ = s => document.querySelector(s);
+
+function bars(){
+ const [i, note, nd] = MI[met], lower = met === "LPIPS";
+ const rows = R[set].slice().sort((a,b) => lower ? a[i]-b[i] : b[i]-a[i]);
+ const max = Math.max(...rows.map(r => r[i])), min = met === "PSNR" ? 10 : met === "SSIM" ? 0.6 : 0;
+ const real = rows.filter(r => r[1] === "ours" || r[1] === "pub");
+ const best = lower ? Math.min(...real.map(r => r[i])) : Math.max(...real.map(r => r[i]));
+ $("#metNote").textContent = met + " " + note;
+ $("#bars").innerHTML = rows.map(r => {
+  const w = Math.max(4, (r[i]-min)/(max-min)*82);
+  const cls = r[1] + (r[i] === best ? " top" : "");
+  return `<div class="row ${cls}"><span class="nm">${r[0]}</span><div class="tr"><div class="fill" style="width:${w}%"></div><span class="v" style="left:${w}%">${r[i].toFixed(nd)}</span></div></div>`;
+ }).join("");
+}
+function rank(){
+ $("#rank").innerHTML = RANK.map((r,k) => `<div class="row ${k===0?"top":""}"><span class="nm">${r[0]}</span><div class="tr"><div class="fill" style="width:${(6-r[1])/5*80}%"></div><span class="v" style="left:${(6-r[1])/5*80}%">${r[1].toFixed(2)}</span></div></div>`).join("");
+}
+const LBL = {best:"AE, no skips (ours)", diff:"Diffusion (ours)", gt:"Reference"};
+function pic(){
+ $("#imA").src = `img/e${img}_in.jpg`;
+ $("#imB").src = `img/e${img}_${side}.jpg`;
+ $("#tagR").textContent = LBL[side];
+ for (const b of document.querySelectorAll("#thumbs button")) b.setAttribute("aria-pressed", String(+b.dataset.i === img));
+ for (const b of document.querySelectorAll("#right button")) b.setAttribute("aria-pressed", String(b.dataset.k === side));
+}
+$("#thumbs").innerHTML = [0,1,2,3,4].map(i => `<button type="button" data-i="${i}" aria-label="Example ${i+1}" aria-pressed="false"><img src="img/e${i}_in.jpg" alt=""></button>`).join("");
+$("#thumbs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { img = +b.dataset.i; pic(); } });
+$("#right").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { side = b.dataset.k; pic(); } });
+$("#sl").addEventListener("input", e => $("#cmp").style.setProperty("--x", e.target.value + "%"));
+function seg(id, fn){ $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+ for (const x of $(id).querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b)); fn(b.dataset.v); bars(); }); }
+seg("#setSel", v => set = v); seg("#metSel", v => met = v);
+bars(); rank(); pic();
+}
+</script>
+</body>
+</html>

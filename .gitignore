@@ -1,0 +1,18 @@
+# private / not for a public repo
+hicrd_links.txt
+Server_Command_Reference.docx
+
+# old or generated files
+Underwater_Restoration_Results.docx
+report_build/
+results_page/img/h*.jpg
+__pycache__/
+*.pyc
+
+# large training artefacts (kept on the GPU server)
+data/
+checkpoints/
+logs/
+results/
+*.pt
+*.zip
