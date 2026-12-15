@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underwater restoration results</title>
-<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, a 3D animated tour of the whole pipeline (data, training, testing, comparison), an interactive 3D U-Net you can rotate to see how each model differs, a diffusion noise slider, plain explanations of each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
+<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, a 3D animated tour of the whole pipeline (data, training, testing, comparison), a layer-by-layer 3D forward pass through the U-Net, an interactive 3D U-Net you can rotate to see how each model differs, a diffusion noise slider, plain explanations of each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -93,6 +93,24 @@ nav a:hover,nav a:focus-visible{background:var(--sand)}
 .pcap p{color:var(--soft);margin-top:4px;max-width:75ch}
 .pcap button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 @media(max-width:700px){.ptrack{grid-template-columns:repeat(3,minmax(0,1fr))}.pcap{grid-template-columns:minmax(0,1fr)}}
+/* layer by layer */
+.lpanel{display:flex;flex-direction:column;gap:8px}
+.lstep{font-size:14px;color:var(--coral);font-weight:600}
+.lpanel h3{font-size:22px}
+.lshape{font:700 clamp(22px,2.4vw,30px)/1.1 Sora,sans-serif;color:var(--ours)}
+#lDesc{color:var(--soft);font-size:15px;min-height:7.5em}
+.recipe{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.recipe span{font-size:13px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--sand);transition:background .2s,color .2s}
+.recipe span.on{background:var(--coral);color:#fff}
+.lctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
+.lctrl button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ltrack{display:flex;gap:3px;margin-top:14px}
+.ltrack button{flex:1;height:28px;border:0;border-radius:4px;cursor:pointer;padding:0;opacity:.3}
+.ltrack .e{background:#2a8fa0}.ltrack .m{background:#7fd8de}.ltrack .d{background:#52c7d1}
+.ltrack button.done{opacity:.7}
+.ltrack button[aria-current=true]{opacity:1;background:var(--coral)}
+.lkey{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:8px}
+.lkey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* 3D network */
 .hero{position:relative;overflow:hidden}
 .hero .wrap{position:relative}
@@ -226,7 +244,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
 </header>
 
 <nav aria-label="Sections"><div class="scroll">
- <a href="#did">What we did</a><a href="#data">Data</a><a href="#models">The models</a><a href="#different">What we did differently</a><a href="#metrics">How we scored</a><a href="#results">Results</a><a href="#see">Examples</a><a href="#next">Next steps</a>
+ <a href="#did">What we did</a><a href="#data">Data</a><a href="#unet">The U-Net</a><a href="#models">The models</a><a href="#different">What we did differently</a><a href="#metrics">How we scored</a><a href="#results">Results</a><a href="#see">Examples</a><a href="#next">Next steps</a>
 </div></nav>
 
 <section class="band" id="did"><div class="wrap">
@@ -259,6 +277,30 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
   <div class="test"><span class="role">Test · real world</span><b>890</b><h3>UIEB raw images</h3><p>No reference images available, so judged by no-reference metrics (UIQM, UCIQE) and by eye only.</p></div>
  </div>
  <p class="rules"><strong>Pairs matched by file name</strong> (all 2,000 HICRD pairs checked). <strong>No colour normalisation</strong>: the models must learn the colour correction themselves.</p>
+</div></section>
+
+<section class="band" id="unet"><div class="wrap">
+ <h2>The U-Net, layer by layer</h2>
+ <p class="lead">Follow one photo through the shared network, one layer at a time. Each block of sheets is a layer's output: more sheets means more feature maps, a smaller sheet means a smaller grid. Drag to look around.</p>
+ <div class="netgrid">
+  <div class="net" id="lay"><canvas id="layc"></canvas><div class="lbls" id="llbls"></div><span class="hint">Drag to rotate</span><div class="nogl">The 3D view needs WebGL, which this browser has turned off. Use Previous and Next to read through the layers.</div></div>
+  <div class="lpanel">
+   <p class="lstep" id="lStep">Step 1</p>
+   <h3 id="lName">Underwater photo</h3>
+   <p class="lshape" id="lShape"></p>
+   <p id="lDesc"></p>
+   <div class="recipe" id="lRecipe"></div>
+   <div class="lctrl">
+    <button type="button" id="lPrev">Previous</button>
+    <button type="button" id="lPlay">Pause</button>
+    <button type="button" id="lNext">Next</button>
+    <button type="button" id="lView">Overview</button>
+   </div>
+  </div>
+ </div>
+ <div class="ltrack" id="ltrack" role="group" aria-label="Layers"></div>
+ <div class="lkey"><span><i style="background:#2a8fa0"></i>encoder</span><span><i style="background:#7fd8de"></i>bottleneck</span><span><i style="background:#52c7d1"></i>decoder</span><span><i style="background:var(--coral)"></i>current layer</span></div>
+ <p class="tip">The picture on each block shows that layer's grid size (the photo shrunk to that many pixels), not the network's real feature maps, and block sizes show the trend rather than the exact scale. This is the autoencoder's network. The GAN and diffusion use the same one (diffusion also takes the noisy image and the step number), and the VAE adds a random code at the bottleneck.</p>
 </div></section>
 
 <section class="band dark" id="models"><div class="wrap">
@@ -772,6 +814,182 @@ else {
    a.o.getWorldPosition(pv); pv.project(C); a.el.style.left = ((pv.x+1)/2*W) + "px"; a.el.style.top = ((1-pv.y)/2*H) + "px"; }
   if (on) requestAnimationFrame(frame); }
  const pio = new IntersectionObserver(e => { const was = on; on = e[0].isIntersecting; if (on && !was){ last = performance.now(); requestAnimationFrame(frame); } }); pio.observe(box);
+}
+}
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RES = [256,128,64,32], CH = [64,128,256,512], rowY = [3.6,1.4,-0.8,-3.0];
+const SZ = {256:1.5, 128:1.12, 64:0.84, 32:0.62}, NP = {3:3, 64:4, 128:6, 256:8, 512:10};
+const st = [], add = o => (st.push(o), st.length - 1);
+add({kind:"input", part:"Input", name:"Underwater photo", c:3, r:256, x:-12.1, y:rowY[0]});
+const enc = [];
+for (let i = 0; i < 4; i++){ const x0 = -10.5 + 1.2*i, row = [];
+ row.push(i === 0 ? add({kind:"inc", part:"Encoder", name:"First convolution", c:64, r:256, x:x0, y:rowY[0]})
+  : add({kind:"down", part:"Encoder", name:`Downsample to ${RES[i]} × ${RES[i]}`, c:CH[i-1], r:RES[i], x:x0, y:rowY[i]}));
+ for (let b = 0; b < 2; b++) row.push(add({kind:"res", part:"Encoder", name:`Encoder level ${i+1}, residual block ${b+1}`, c:CH[i], r:RES[i], x:x0 + 1.25*(b+1), y:rowY[i], grow:i > 0 && b === 0}));
+ enc.push(row); }
+add({kind:"mid", part:"Bottleneck", name:"Bottleneck, residual block 1", c:512, r:32, x:-0.75, y:-4.9});
+add({kind:"mid", part:"Bottleneck", name:"Bottleneck, residual block 2", c:512, r:32, x:0.75, y:-4.9});
+for (let i = 3; i >= 0; i--){ const row = enc[i], xa = -st[row[2]].x;
+ if (i < 3) add({kind:"up", part:"Decoder", name:`Upsample to ${RES[i]} × ${RES[i]}`, c:CH[i+1], r:RES[i], x:xa - 1.25, y:rowY[i]});
+ for (let b = 0; b < 3; b++) add({kind:"dec", part:"Decoder", name:`Decoder level ${i+1}, block ${b+1}`, c:CH[i], r:RES[i], x:xa + 1.25*b, y:rowY[i], skip:row[2-b], sb:b, grow:b === 0}); }
+add({kind:"out", part:"Decoder", name:"Output convolution", c:3, r:256, x:11.75, y:rowY[0]});
+add({kind:"output", part:"Output", name:"Restored photo", c:3, r:256, x:13.15, y:rowY[0]});
+const N = st.length;
+const RB = ["GroupNorm", "SiLU", "Conv 3×3", "GroupNorm", "SiLU", "Conv 3×3", "+ input"];
+const RC = {input:[], inc:["Conv 3×3"], res:RB, mid:RB, down:["Conv 3×3, stride 2"], up:["Copy to 2×2", "Conv 3×3"], dec:["Join skip"].concat(RB), out:["GroupNorm", "SiLU", "Conv 3×3"], output:[]};
+function info(s){
+ const sh = `${s.c} ${s.c === 3 ? "colour channels" : "feature maps"} · ${s.r} × ${s.r}`;
+ const D = {
+  input: "The photo enters as three colour channels (red, green, blue), each a 256 × 256 grid of numbers from 0 to 255.",
+  inc: "64 small 3 × 3 filters slide over the photo. Each one looks for one simple pattern, such as an edge, a colour or a texture, and writes its own map: 3 channels become 64 feature maps.",
+  res: "Normalise, apply SiLU, then a 3 × 3 convolution, twice; then add the block's input back on (the residual). Adding the input back makes a deep network much easier to train." + (s.grow ? ` Here the number of maps doubles to ${s.c}.` : ""),
+  down: `A 3 × 3 convolution that jumps 2 pixels at a time (stride 2) halves the width and height, to ${s.r} × ${s.r}. Each value now covers a wider patch of the photo.`,
+  mid: "The smallest, deepest point: 512 maps of 32 × 32. Each value here summarises a large patch of the photo, so the network can judge the overall colour cast and haze.",
+  up: `Each value is copied into a 2 × 2 patch, doubling the size to ${s.r} × ${s.r}; a 3 × 3 convolution then smooths it.`,
+  dec: "The skip connection joins on the matching encoder map, bringing back fine detail lost on the way down; a residual block then mixes the two." + (s.grow && s.c < 512 ? ` The number of maps halves to ${s.c}.` : ""),
+  out: "Normalise, apply SiLU, and a last 3 × 3 convolution turns the 64 maps back into 3 colour channels.",
+  output: "The restored photo. During training it is compared with the clean photo, and every filter in every layer is nudged a little to reduce the error."
+ };
+ return {sh, d: D[s.kind]}; }
+
+let cur = 0, playing = !RM, follow = true, held = 0, now0 = performance.now();
+const DUR = 2600;
+const track = $("#ltrack");
+track.innerHTML = st.map((s, i) => `<button type="button" data-i="${i}" class="${s.part === "Bottleneck" ? "m" : s.part === "Decoder" || s.part === "Output" ? "d" : "e"}" aria-label="Step ${i+1}: ${s.name}"></button>`).join("");
+const tb = [...track.children];
+function panel(){ const s = st[cur], f = info(s);
+ $("#lStep").textContent = `Step ${cur+1} of ${N} · ${s.part}`;
+ $("#lName").textContent = s.name; $("#lShape").textContent = f.sh; $("#lDesc").textContent = f.d;
+ $("#lRecipe").innerHTML = RC[s.kind].map(x => `<span>${x}</span>`).join("");
+ tb.forEach((b, i) => { b.setAttribute("aria-current", String(i === cur)); b.classList.toggle("done", i < cur); }); }
+let onGo = () => {};
+function go(i, auto){ const prev = cur; cur = Math.max(0, Math.min(N - 1, i)); held = 0; panel(); onGo(prev, cur);
+ if (!auto) setPlay(false); }
+function setPlay(v){ playing = v; $("#lPlay").textContent = v ? "Pause" : "Play"; }
+$("#lPrev").addEventListener("click", () => go(cur - 1));
+$("#lNext").addEventListener("click", () => go(cur + 1));
+$("#lPlay").addEventListener("click", () => { if (!playing && cur === N - 1) go(0, true); setPlay(!playing); });
+$("#lView").addEventListener("click", e => { follow = !follow; e.currentTarget.textContent = follow ? "Overview" : "Follow layer"; });
+track.addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); });
+$("#unet").addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight"){ go(cur + 1); e.preventDefault(); } if (e.key === "ArrowLeft"){ go(cur - 1); e.preventDefault(); } });
+setPlay(playing); panel();
+
+const box = $("#lay"), cv = $("#layc");
+let R = null;
+if (window.THREE){ try { R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true}); } catch(e){ R = null; } }
+if (!R){ box.classList.add("off"); }
+else {
+ const T = THREE;
+ R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = T.sRGBEncoding;
+ const S = new T.Scene(), C = new T.PerspectiveCamera(36, 1, 0.1, 300);
+ const V = (x, y, z) => new T.Vector3(x, y, z);
+ const pg = {}; const plane = sd => pg[sd] || (pg[sd] = new T.PlaneGeometry(sd, sd));
+ const GAP = 0.07;
+ const objs = st.map(s => {
+  const g = new T.Group(); g.position.set(s.x, s.y, 0); S.add(g);
+  const side = SZ[s.r], n = (s.kind === "input" || s.kind === "output") ? 1 : NP[s.c];
+  const base = new T.Color(s.part === "Bottleneck" ? 0x7fd8de : s.part === "Decoder" || s.part === "Output" ? 0x52c7d1 : 0x2a8fa0);
+  const planes = [];
+  for (let k = 0; k < n; k++){
+   const mat = new T.MeshBasicMaterial({color: k === 0 ? 0xffffff : base.clone().offsetHSL(0, 0, k % 2 ? 0.07 : -0.03), transparent: true, opacity: k === 0 ? 1 : 0.82, side: T.DoubleSide});
+   const m = new T.Mesh(plane(side), mat); m.position.z = -k*GAP;
+   const e = new T.LineSegments(new T.EdgesGeometry(plane(side)), new T.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: k === 0 ? 0.75 : 0.25}));
+   m.add(e); m.userData.e = e; g.add(m); planes.push(m); }
+  const depth = (n - 1)*GAP + 0.02;
+  const ghost = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(side, side, depth)), new T.LineBasicMaterial({color: 0x9fe3e8, transparent: true, opacity: 0.2}));
+  ghost.position.z = -depth/2 + 0.01; g.add(ghost);
+  return {g, planes, side, t0: -1e9}; });
+ // pictures: the photo shrunk to each layer's grid size
+ const imIn = new Image(), imOut = new Image(); let nLoaded = 0;
+ function pix(img, r){ const c = document.createElement("canvas"); c.width = c.height = r; c.getContext("2d").drawImage(img, 0, 0, r, r);
+  const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.encoding = T.sRGBEncoding; return t; }
+ function texAll(){ if (++nLoaded < 2) return; const cache = {};
+  st.forEach((s, i) => { const img = s.part === "Decoder" || s.part === "Output" ? imOut : imIn, key = (img === imOut ? "o" : "i") + s.r;
+   const f = objs[i].planes[0].material; f.map = cache[key] || (cache[key] = pix(img, s.r)); f.needsUpdate = true; }); }
+ imIn.onload = texAll; imOut.onload = texAll; imIn.src = "img/e4_in.jpg"; imOut.src = "img/e4_ae.jpg";
+ // flow line and skip arcs
+ S.add(new T.Line(new T.BufferGeometry().setFromPoints(st.map(s => V(s.x, s.y, 0.01))), new T.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.22})));
+ const arcs = {};
+ st.forEach((s, i) => { if (s.kind !== "dec") return; const a = st[s.skip], top = SZ[s.r]/2;
+  const c = new T.QuadraticBezierCurve3(V(a.x, a.y + top, -0.3), V(0, s.y + top + 0.55 + 0.35*s.sb, -0.3), V(s.x, s.y + top, -0.3));
+  const m = new T.Mesh(new T.TubeGeometry(c, 60, 0.022, 6, false), new T.MeshBasicMaterial({color: 0xff6a3d, transparent: true, opacity: 0.16}));
+  S.add(m); arcs[i] = {c, m}; });
+ // pulses
+ const pul = new T.Mesh(new T.SphereGeometry(0.09, 14, 14), new T.MeshBasicMaterial({color: 0xffffff})); S.add(pul);
+ const pul2 = new T.Mesh(new T.SphereGeometry(0.09, 14, 14), new T.MeshBasicMaterial({color: 0xff6a3d})); S.add(pul2);
+ let trans = null;
+ // the sliding 3x3 filter
+ const kp = [], q = [-0.5, -1/6, 1/6, 0.5];
+ for (const a of q){ kp.push(V(a, -0.5, 0), V(a, 0.5, 0), V(-0.5, a, 0), V(0.5, a, 0)); }
+ const kern = new T.LineSegments(new T.BufferGeometry().setFromPoints(kp), new T.LineBasicMaterial({color: 0xff6a3d}));
+ const kfill = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({color: 0xff6a3d, transparent: true, opacity: 0.3}));
+ kern.add(kfill); S.add(kern);
+ // labels
+ const anchors = [], pv = new T.Vector3();
+ function lab(text, pos, k, fn){ const o = new T.Object3D(); o.position.copy(pos); S.add(o);
+  const el = document.createElement("span"); el.textContent = text; el.style.opacity = 0; if (k) el.className = "k"; $("#llbls").appendChild(el); anchors.push({o, el, fn}); return {o, el}; }
+ lab("Underwater photo", V(-12.1, 4.75, 0), false, () => true);
+ lab("Restored photo", V(13.15, 4.75, 0), false, () => true);
+ lab("Encoder: shrinks", V(-12.0, -1.6, 0), false, () => !follow);
+ lab("Decoder: rebuilds", V(12.2, -1.6, 0), false, () => !follow);
+ lab("Bottleneck", V(0, -6.0, 0), false, () => !follow);
+ lab("Skip connections", V(0, 5.7, -0.3), false, () => !follow);
+ const curL = lab("", V(0, 0, 0), true, () => true);
+ onGo = (prev, i) => { const t = performance.now(); objs[i].t0 = t;
+  trans = (i === prev + 1 && !RM) ? {a: st[prev], b: st[i], t0: t, arc: arcs[i]} : null; };
+ objs[0].t0 = performance.now();
+ // camera
+ const tgt = V(st[0].x, st[0].y, -0.2), cam = {r: 7, el: 0.28}; let snap = true;
+ let dragAz = 0, dragEl = 0, drag = null;
+ function size(){ const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); C.aspect = w/h; C.updateProjectionMatrix(); }
+ const lro = new ResizeObserver(size); lro.observe(cv); size();
+ box.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, a: dragAz, b: dragEl}; box.setPointerCapture(e.pointerId); });
+ box.addEventListener("pointermove", e => { if (!drag) return; dragAz = Math.max(-1.2, Math.min(1.2, drag.a - (e.clientX - drag.x)*0.006)); dragEl = Math.max(-0.25, Math.min(0.6, drag.b + (e.clientY - drag.y)*0.004)); });
+ const end = () => drag = null; box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+ const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+ let on = false, last = performance.now();
+ function frame(now){
+  const dt = Math.min(64, now - last); last = now;
+  if (playing && !drag){ held += dt; if (held > (cur === N - 1 ? DUR*2 : DUR)) go(cur === N - 1 ? 0 : cur + 1, true); }
+  const s = st[cur], a = C.aspect;
+  const w = follow ? {x: s.x, y: s.y, r: a < 1 ? 11 : a < 1.4 ? 8 : 6.6, el: 0.26, az: -0.5}
+                   : {x: 0.5, y: -0.4, r: a < 1 ? 62 : a < 1.4 ? 45 : 35, el: 0.16, az: -0.22};
+  const k = RM || snap ? 1 : 1 - Math.pow(0.004, dt/1000); snap = false;
+  tgt.x += (w.x - tgt.x)*k; tgt.y += (w.y - tgt.y)*k; cam.r += (w.r - cam.r)*k; cam.el += (w.el + dragEl - cam.el)*k;
+  if (!drag && !RM){ dragAz *= 1 - 0.5*dt/1000; dragEl *= 1 - 0.5*dt/1000; }
+  const az = w.az + dragAz + (RM ? 0 : Math.sin(now/5000)*0.06);
+  C.position.set(tgt.x + cam.r*Math.sin(az)*Math.cos(cam.el), tgt.y + cam.r*Math.sin(cam.el), tgt.z + cam.r*Math.cos(az)*Math.cos(cam.el)); C.lookAt(tgt);
+  // build layers
+  objs.forEach((o, i) => { const n = o.planes.length;
+   o.planes.forEach((p, kk) => { let sc;
+    if (i > cur) sc = 0; else if (i < cur || RM) sc = 1; else sc = ease((now - o.t0 - (n - 1 - kk)*70)/280);
+    p.visible = sc > 0.01; p.scale.set(sc, sc, 1);
+    p.userData.e.material.color.setHex(i === cur && kk === 0 ? 0xff6a3d : 0xffffff); }); });
+  for (const i in arcs){ const on2 = +i === cur, done = +i < cur; arcs[i].m.material.opacity = on2 ? 0.95 : done ? 0.4 : 0.12; }
+  // pulses
+  if (trans){ const u = (now - trans.t0)/600;
+   if (u >= 1){ trans = null; pul.visible = pul2.visible = false; }
+   else { pul.visible = true; pul.position.lerpVectors(V(trans.a.x, trans.a.y, 0.05), V(trans.b.x, trans.b.y, 0.05), ease(u));
+    pul2.visible = !!trans.arc; if (trans.arc) pul2.position.copy(trans.arc.c.getPointAt(ease(u))); } }
+  else pul.visible = pul2.visible = false;
+  // filter slides over the current layer
+  const showK = !(s.kind === "input" || s.kind === "output");
+  kern.visible = showK;
+  if (showK){ const sd = SZ[s.r], ks = sd*0.22, steps = 5, idx = RM ? 12 : Math.floor(now/140) % (steps*steps), cx = idx % steps, cy = Math.floor(idx/steps);
+   kern.scale.set(ks, ks, 1); kern.position.set(s.x - sd/2 + ks/2 + cx*(sd - ks)/(steps - 1), s.y + sd/2 - ks/2 - cy*(sd - ks)/(steps - 1), 0.04); }
+  // recipe highlight
+  const chips = $("#lRecipe").children; if (chips.length){ const ci = RM ? -1 : Math.floor((now - objs[cur].t0)/320) % chips.length; for (let j = 0; j < chips.length; j++) chips[j].classList.toggle("on", j === ci); }
+  R.render(S, C);
+  curL.o.position.set(s.x, s.y + SZ[s.r]/2 + 0.45, 0); curL.el.textContent = info(s).sh;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  for (const an of anchors){ an.o.getWorldPosition(pv); pv.project(C); const vis = an.fn() && pv.z < 1;
+   an.el.style.opacity = vis ? 1 : 0; if (vis){ an.el.style.left = ((pv.x+1)/2*W) + "px"; an.el.style.top = ((1-pv.y)/2*H) + "px"; } }
+  if (on) requestAnimationFrame(frame); }
+ const lio = new IntersectionObserver(e => { const was = on; on = e[0].isIntersecting; if (on && !was){ last = performance.now(); requestAnimationFrame(frame); } }); lio.observe(box);
 }
 }
 </script>
