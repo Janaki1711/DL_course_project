@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underwater restoration results</title>
-<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, an interactive 3D U-Net you can rotate to see how each model differs, a diffusion noise slider, plain explanations of each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
+<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, a 3D animated tour of the whole pipeline (data, training, testing, comparison), an interactive 3D U-Net you can rotate to see how each model differs, a diffusion noise slider, plain explanations of each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +74,25 @@ nav a:hover,nav a:focus-visible{background:var(--sand)}
 .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}
 .diff div{border-top:2px solid var(--line);padding-top:14px}
 .diff p{color:var(--soft);font-size:15px}
+/* pipeline */
+.pipe{position:relative;height:clamp(380px,50vw,600px);border-radius:14px;background:radial-gradient(ellipse at 50% 30%,#13556a,#06222d 78%);overflow:hidden;touch-action:pan-y;cursor:grab;color:#eaf6f8}
+.pipe:active{cursor:grabbing}
+.pipe canvas{display:block;width:100%;height:100%}
+.pipe .nogl{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:#b9d6dd}
+.pipe.off .nogl{display:grid}
+#plbls span{transition:none}
+.pipe .hint{position:absolute;right:12px;top:10px;font-size:13px;color:#9cc0c8;pointer-events:none}
+.ptrack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.ptrack button{position:relative;overflow:hidden;font:600 14px Inter,sans-serif;min-height:48px;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ptrack button small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.ptrack button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.ptrack button[aria-pressed=true] small{color:#9cc0c8}
+.ptrack button i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--coral)}
+.pcap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;margin-top:14px;background:var(--sand);border-radius:12px;padding:18px 20px}
+.pcap h3{font-size:20px}
+.pcap p{color:var(--soft);margin-top:4px;max-width:75ch}
+.pcap button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+@media(max-width:700px){.ptrack{grid-template-columns:repeat(3,minmax(0,1fr))}.pcap{grid-template-columns:minmax(0,1fr)}}
 /* 3D network */
 .hero{position:relative;overflow:hidden}
 .hero .wrap{position:relative}
@@ -211,14 +230,18 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
 </div></nav>
 
 <section class="band" id="did"><div class="wrap">
- <h2>What we did</h2>
- <p class="lead">Water absorbs red light and scatters the rest, so photos turn blue-green and hazy (I = J·t + B(1−t)). We learn to recover the true scene J from the photo I using paired examples.</p>
- <div class="steps">
-  <div class="step"><small>Step 1</small><h3>Organise the data</h3><p>11,435 paired EUVP images for training and validation; three separate test sets kept aside.</p></div>
-  <div class="step"><small>Step 2</small><h3>One shared U-Net</h3><p>Same encoder–decoder (44–58 M parameters) inside every model, so only the learning method differs.</p></div>
-  <div class="step"><small>Step 3</small><h3>Train four model families</h3><p>Autoencoder (+ a no-skip version), conditional VAE, conditional GAN, conditional diffusion. One GPU each.</p></div>
-  <div class="step"><small>Step 4</small><h3>Test and compare</h3><p>PSNR, SSIM, LPIPS, UIQM, UCIQE and speed on three test sets, with significance tests and visual checks.</p></div>
+ <h2>What we did, start to finish</h2>
+ <p class="lead">Water absorbs red light and scatters the rest, so photos turn blue-green and hazy (I = J·t + B(1−t)). We teach networks to recover the true scene J from the photo I, using pairs of underwater and clean photos. The tour below follows the whole pipeline; drag to look around.</p>
+ <div class="pipe" id="pipe"><canvas id="pipec"></canvas><div class="lbls" id="plbls"></div><span class="hint">Drag to look around</span><div class="nogl">The 3D view needs WebGL, which this browser has turned off. The steps are described below.</div></div>
+ <div class="ptrack" id="ptrack" role="group" aria-label="Pipeline stage">
+  <button type="button" data-s="0" aria-pressed="true">Collect<small>3 datasets</small><i></i></button>
+  <button type="button" data-s="1" aria-pressed="false">Organise<small>split &amp; lock</small><i></i></button>
+  <button type="button" data-s="2" aria-pressed="false">Train<small>5 models, 3 GPUs</small><i></i></button>
+  <button type="button" data-s="3" aria-pressed="false">Test<small>restore &amp; score</small><i></i></button>
+  <button type="button" data-s="4" aria-pressed="false">Compare<small>pick the winner</small><i></i></button>
+  <button type="button" data-s="5" aria-pressed="false">Whole pipeline<small>overview</small><i></i></button>
  </div>
+ <div class="pcap"><div><h3 id="pT">Collect the data</h3><p id="pD"></p></div><button type="button" id="pplay">Pause tour</button></div>
 </div></section>
 
 <section class="band" id="data" style="background:var(--sand)"><div class="wrap">
@@ -599,6 +622,157 @@ src.onload = () => { nc.width = src.naturalWidth; nc.height = src.naturalHeight;
 src.src = "img/e4_gt.jpg";
 $("#tstep").addEventListener("input", nDraw);
 nDraw();
+}
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ST = [
+ {t:"Collect the data", d:"Three public datasets. EUVP: 11,435 pairs of underwater photo + clean photo to learn from. HICRD: a different reef and camera, 300 test pairs. UIEB: 890 real underwater photos with no clean version.", x:0},
+ {t:"Organise: split and lock", d:"EUVP is split 95 / 5: 10,864 pairs to train on and 571 to pick the best epoch. All three test sets are locked away until the very end; HICRD's own training pairs are never used.", x:8},
+ {t:"Train five models on one U-Net", d:"Every model uses the same U-Net, one GPU each: AE and AE-no-skips on GPU 0, GAN then VAE on GPU 1, diffusion on GPU 2. 16 photos per step; 60 epochs each, 200 for diffusion.", x:16},
+ {t:"Test: restore and score", d:"Each trained model restores every test photo once (515 EUVP, 300 HICRD, 890 UIEB). Outputs are scored with PSNR, SSIM, LPIPS, UIQM, UCIQE and speed, plus significance tests.", x:24},
+ {t:"Compare and pick the winner", d:"Ranked on seven factors, the autoencoder without skip connections comes first: 26.08 dB on EUVP, above the best published method (24.22 dB), at 5.9 ms per photo.", x:34},
+ {t:"The whole pipeline", d:"Collect → organise → train → test → compare. Same backbone, same data and the same scoring code for every model, so the comparison is fair.", x:17}
+];
+const DUR = 7000;
+let cur = 0, playing = !RM, held = 0;
+const btns = [...document.querySelectorAll("#ptrack button")];
+function caption(){ $("#pT").textContent = ST[cur].t; $("#pD").textContent = ST[cur].d;
+ btns.forEach((b, i) => { b.setAttribute("aria-pressed", String(i === cur)); b.querySelector("i").style.width = "0"; }); }
+function go(i){ cur = (i + ST.length) % ST.length; held = 0; caption(); grow = 0; }
+let grow = 0;
+const pb = $("#pplay");
+function setPlay(v){ playing = v; pb.textContent = v ? "Pause tour" : "Play tour"; }
+pb.addEventListener("click", () => setPlay(!playing));
+$("#ptrack").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; go(+b.dataset.s); setPlay(false); });
+setPlay(playing); caption();
+
+const box = $("#pipe"), cv = $("#pipec");
+let R = null;
+if (window.THREE){ try { R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true}); } catch(e){ R = null; } }
+if (!R){ box.classList.add("off"); }
+else {
+ const T = THREE;
+ R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = T.sRGBEncoding;
+ const S = new T.Scene(), C = new T.PerspectiveCamera(38, 1, 0.1, 300);
+ S.add(new T.HemisphereLight(0xe6fbff, 0x0b3d4f, 0.95));
+ const dl = new T.DirectionalLight(0xffffff, 0.7); dl.position.set(-6, 10, 8); S.add(dl);
+ const V = (x, y, z) => new T.Vector3(x, y, z);
+ const TL = new T.TextureLoader(), tc = {};
+ const tex = u => { if (tc[u]) return tc[u]; const t = TL.load("img/" + u + ".jpg"); t.encoding = T.sRGBEncoding; return tc[u] = t; };
+ const grid = new T.GridHelper(90, 90, 0x2f7c8e, 0x174a58); grid.position.set(17, 0, 0); grid.material.transparent = true; grid.material.opacity = 0.35; S.add(grid);
+ const cardG = new T.BoxGeometry(1.1, 0.035, 1.1);
+ function stack(x, z, n, img, col){
+  const g = new T.Group(), side = new T.MeshStandardMaterial({color: col, roughness: 0.6}), top = new T.MeshBasicMaterial({map: tex(img)});
+  for (let i = 0; i < n; i++){ const m = new T.Mesh(cardG, [side, side, i === n-1 ? top : side, side, side, side]); m.position.y = 0.02 + i*0.05; m.rotation.y = Math.sin(i*12.9)*0.07; g.add(m); }
+  g.position.set(x, 0, z); S.add(g); g.userData.h = 0.02 + n*0.05; return g; }
+ const top = g => V(g.position.x, g.userData.h + 0.05, g.position.z);
+ // labels
+ const anchors = [], pv = new T.Vector3();
+ function lab(text, pos, st, k){ const o = new T.Object3D(); o.position.copy(pos); S.add(o);
+  const el = document.createElement("span"); el.textContent = text; el.style.opacity = 0; if (k) el.className = "k"; $("#plbls").appendChild(el); anchors.push({o, el, st}); }
+ // fliers
+ const fl = [], flG = new T.PlaneGeometry(0.75, 0.75);
+ function flier(curve, img, sp, off, img2){ const mat = new T.MeshBasicMaterial({map: tex(img), side: T.DoubleSide});
+  const m = new T.Mesh(flG, mat); m.rotation.x = -Math.PI/2; S.add(m); fl.push({m, curve, sp, u: off, a: img2 ? tex(img) : null, b: img2 ? tex(img2) : null}); }
+ const arc = (a, b, h) => new T.QuadraticBezierCurve3(a, V((a.x+b.x)/2, Math.max(a.y, b.y) + h, (a.z+b.z)/2), b);
+ const dots = [], dG = new T.SphereGeometry(0.06, 10, 10);
+ function stream(curve, n, sp, col){ const mat = new T.MeshBasicMaterial({color: col}); for (let i = 0; i < n; i++){ const m = new T.Mesh(dG, mat); S.add(m); dots.push({m, curve, sp, u: i/n}); } }
+
+ // stage 0: collect
+ const eu = stack(-2.2, 0, 18, "e0_in", 0x2a8fa0), hi = stack(0.2, 0.3, 6, "h0_in", 0x52c7d1), ui = stack(2.5, 0, 9, "u0_in", 0x9fe3e8);
+ lab("EUVP · 11,435 pairs", V(-2.2, 1.55, 0), 0); lab("HICRD · 300 test pairs", V(0.2, 0.95, 0.3), 0); lab("UIEB · 890 real photos", V(2.5, 1.15, 0), 0);
+ const bob = [eu, hi, ui];
+ // stage 1: organise
+ const src = stack(5.8, 0.2, 14, "e1_in", 0x2a8fa0), tr = stack(8.6, -0.9, 17, "e2_in", 0x2a8fa0), va = stack(8.6, 1.3, 3, "e3_in", 0xff6a3d);
+ for (let i = 0; i < 5; i++) flier(arc(top(src), top(tr), 1.4), ["e0_in","e1_in","e2_in","e3_in","e4_in"][i], 0.0045, i/5);
+ flier(arc(top(src), top(va), 1.0), "e3_in", 0.0012, 0.5);
+ const vault = new T.Group(); vault.position.set(11.4, 0, 0.2); S.add(vault);
+ const vG = new T.BoxGeometry(1.7, 1.3, 2.9);
+ const glass = new T.Mesh(vG, new T.MeshStandardMaterial({color: 0x9fe3e8, transparent: true, opacity: 0.13, roughness: 0.2})); glass.position.y = 0.65; vault.add(glass);
+ const ve = new T.LineSegments(new T.EdgesGeometry(vG), new T.LineBasicMaterial({color: 0xbff1f4})); ve.position.y = 0.65; vault.add(ve);
+ [["e4_in", -0.8], ["h1_in", 0], ["u0_in", 0.8]].forEach(([im, z]) => { const g = stack(11.4, 0.2 + z, 4, im, 0x52c7d1); g.scale.set(0.6, 1, 0.6); });
+ const lockM = new T.MeshStandardMaterial({color: 0xffc04d, metalness: 0.4, roughness: 0.35});
+ const lockB = new T.Mesh(new T.BoxGeometry(0.42, 0.34, 0.14), lockM); lockB.position.set(11.4, 0.75, 1.72); S.add(lockB);
+ const lockS = new T.Mesh(new T.TorusGeometry(0.14, 0.04, 10, 24, Math.PI), lockM); lockS.position.set(11.4, 0.92, 1.72); S.add(lockS);
+ lab("Training · 10,864", V(8.6, 1.35, -0.9), 1); lab("Validation · 571", V(8.6, 0.55, 1.3), 1, true); lab("Test sets · locked until the end", V(11.4, 1.7, 0.2), 1);
+ // stage 2: train
+ const tp = stack(13.4, 0, 12, "e2_in", 0x2a8fa0);
+ const leds = [];
+ ["GPU 0 · AE, AE no skips", "GPU 1 · GAN, then VAE", "GPU 2 · Diffusion"].forEach((name, i) => {
+  const y = 0.35 + i*1.0;
+  const g = new T.Mesh(new T.BoxGeometry(2.4, 0.34, 1.5), new T.MeshStandardMaterial({color: 0x10303a, roughness: 0.5, metalness: 0.3})); g.position.set(17, y, 0); S.add(g);
+  g.add(new T.LineSegments(new T.EdgesGeometry(g.geometry), new T.LineBasicMaterial({color: 0x52c7d1, transparent: true, opacity: 0.6})));
+  for (let f = 0; f < 2; f++){ const fan = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.02, 24), new T.MeshStandardMaterial({color: 0x1d4c58})); fan.position.set(16.4 + f*1.0, y + 0.18, 0); S.add(fan); leds.push({fan}); }
+  const led = new T.Mesh(new T.BoxGeometry(2.2, 0.05, 0.03), new T.MeshBasicMaterial({color: 0x00e08a, transparent: true})); led.position.set(17, y - 0.05, 0.77); S.add(led); leds.push({led, i});
+  stream(arc(top(tp), V(15.8, y, 0), 0.9), 7, 0.006, 0xbff1f4);
+  lab(name, V(19.6, y, 0), 2); });
+ lab("One shared U-Net in every model", V(17, 3.25, 0), 2, true);
+ // stage 3: test
+ const tests = [["e4_in", "e4_best", -1.1], ["h1_in", "h1_best", 0], ["u0_in", "u0_best", 1.1]];
+ const mU = new T.Group(); mU.position.set(24, 0.9, 0); S.add(mU);
+ [[-0.6,0.35,0.5],[-0.35,0,0.38],[-0.1,-0.3,0.28],[0.1,-0.3,0.28],[0.35,0,0.38],[0.6,0.35,0.5]].forEach(([x, y, h], i) => {
+  const m = new T.Mesh(new T.BoxGeometry(0.12, h, h), new T.MeshStandardMaterial({color: i < 3 ? 0x2a8fa0 : 0x52c7d1})); m.position.set(x, y, 0); mU.add(m); });
+ const ring = new T.Mesh(new T.TorusGeometry(1.0, 0.025, 8, 60), new T.MeshBasicMaterial({color: 0x9fe3e8, transparent: true, opacity: 0.5})); ring.position.copy(mU.position); S.add(ring);
+ tests.forEach(([a, b, z], i) => { const g = stack(21.4, z, 5, a, 0x52c7d1);
+  const c = new T.CatmullRomCurve3([top(g), V(23.0, 1.0, z*0.4), V(24, 0.9, 0), V(25.0, 1.0, z*0.4), V(26.6, 0.4, z)]);
+  flier(c, a, 0.004, i/3, b); });
+ const bars = [["PSNR", 0x52c7d1], ["SSIM", 0x9fe3e8], ["LPIPS", 0xff6a3d]].map(([n, col], i) => {
+  const m = new T.Mesh(new T.BoxGeometry(0.3, 1, 0.3), new T.MeshStandardMaterial({color: col})); m.position.set(27.4 + i*0.5, 0.5, -0.4); S.add(m); return m; });
+ lab("Trained model", V(24, 2.2, 0), 3, true); lab("Locked test photos", V(21.4, 0.85, -1.1), 3); lab("Restored", V(26.6, 0.9, 1.1), 3); lab("Scores", V(27.9, 2.05, -0.4), 3);
+ // stage 4: compare
+ const res = [["AE", 25.79], ["No skips", 26.08], ["VAE", 26.01], ["GAN", 25.13], ["Diffusion", 23.9]];
+ const cb = res.map(([n, v], i) => { const h = (v - 20)*0.45;
+  const m = new T.Mesh(new T.BoxGeometry(0.6, 1, 0.6), new T.MeshStandardMaterial({color: i === 1 ? 0xff6a3d : 0x52c7d1, roughness: 0.45})); m.position.set(32 + i*1.0, 0, 0); m.userData.h = h; S.add(m);
+  lab(n, V(32 + i*1.0, -0.35, 0.5), 4); lab(v.toFixed(2) + " dB", V(32 + i*1.0, h + 0.3, 0), 4, i === 1); return m; });
+ const pubH = (24.22 - 20)*0.45;
+ const pl = new T.Mesh(new T.PlaneGeometry(5.4, 1.0), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.12, side: T.DoubleSide})); pl.rotation.x = -Math.PI/2; pl.position.set(34, pubH, 0); S.add(pl);
+ const plE = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(5.4, 1.0)), new T.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.6})); plE.rotation.x = -Math.PI/2; plE.position.copy(pl.position); S.add(plE);
+ lab("Best published · 24.22 dB", V(37.3, pubH, 0), 4);
+ lab("EUVP PSNR, higher is better", V(34, 3.6, 0), 4);
+ // overview titles
+ ["Collect", "Organise", "Train", "Test", "Compare"].forEach((n, i) => lab(n, V(i === 4 ? 34 : i*8 + (i === 1 ? 0.8 : 0), 3.4, 0), 5, true));
+
+ // camera
+ const tgt = V(0, 0.8, 0.2), cam = {az: 0, el: 0.42, r: 9};
+ let dragAz = 0, drag = null;
+ function want(){ const a = C.aspect, o = cur === 5;
+  return {x: ST[cur].x + (cur === 1 ? 0.8 : 0), r: o ? (a < 1 ? 60 : a < 1.4 ? 44 : 33) : (a < 1 ? 15 : a < 1.4 ? 11.5 : 9.5), el: o ? 0.55 : 0.42}; }
+ function size(){ const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); C.aspect = w/h; C.updateProjectionMatrix(); }
+ const pro = new ResizeObserver(size); pro.observe(cv); size();
+ box.addEventListener("pointerdown", e => { drag = {x: e.clientX, a: dragAz}; box.setPointerCapture(e.pointerId); });
+ box.addEventListener("pointermove", e => { if (drag) dragAz = Math.max(-1.0, Math.min(1.0, drag.a - (e.clientX - drag.x)*0.006)); });
+ const end = () => drag = null; box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+ { const w = want(); tgt.x = w.x; cam.r = w.r; cam.el = w.el; }
+ let on = false, last = performance.now();
+ function frame(now){
+  const dt = Math.min(64, now - last); last = now; const k = RM ? 1 : 1 - Math.pow(0.0025, dt/1000);
+  if (playing && !drag){ held += dt; if (held > DUR) go(cur + 1); }
+  btns[cur].querySelector("i").style.width = playing ? Math.min(100, held/DUR*100) + "%" : "0";
+  const w = want(); tgt.x += (w.x - tgt.x)*k; cam.r += (w.r - cam.r)*k; cam.el += (w.el - cam.el)*k;
+  if (!drag && !RM) dragAz *= 1 - 0.4*dt/1000;
+  const az = dragAz + Math.sin(now/6000)*(RM ? 0 : 0.08);
+  C.position.set(tgt.x + cam.r*Math.sin(az)*Math.cos(cam.el), tgt.y + cam.r*Math.sin(cam.el), tgt.z + cam.r*Math.cos(az)*Math.cos(cam.el)); C.lookAt(tgt);
+  const m = RM ? 0 : dt;
+  for (const f of fl){ f.u = (f.u + f.sp*m/16) % 1; f.m.position.copy(f.curve.getPointAt(f.u)); f.m.position.y += 0.03;
+   if (f.a){ const want2 = f.u > 0.5 ? f.b : f.a; if (f.m.material.map !== want2){ f.m.material.map = want2; f.m.material.needsUpdate = true; } } }
+  for (const d of dots){ d.u = (d.u + d.sp*m/16) % 1; d.m.position.copy(d.curve.getPointAt(d.u)); }
+  bob.forEach((g, i) => g.position.y = RM ? 0 : Math.sin(now/900 + i)*0.04);
+  for (const l of leds){ if (l.fan) l.fan.rotation.y += m*0.02; else l.led.material.opacity = 0.45 + 0.55*Math.abs(Math.sin(now/300 + l.i)); }
+  ring.rotation.x = now/1500*(RM ? 0 : 1); ring.rotation.y = now/2300*(RM ? 0 : 1);
+  bars.forEach((b, i) => { const h = 0.6 + 0.9*Math.abs(Math.sin(now/(RM ? 1e9 : 800) + i)); b.scale.y = h; b.position.y = h/2; });
+  grow = cur === 4 || cur === 5 ? Math.min(1, grow + (RM ? 1 : dt/1400)) : 0;
+  const e = 1 - Math.pow(1 - (cur === 4 || cur === 5 ? grow : 1), 3);
+  cb.forEach(b => { const h = Math.max(0.001, b.userData.h*e); b.scale.y = h; b.position.y = h/2; });
+  R.render(S, C);
+  const W = cv.clientWidth, H = cv.clientHeight;
+  for (const a of anchors){ const show = a.st === cur || (cur === 5 && a.st === 5); a.el.style.opacity = show ? 1 : 0; if (!show) continue;
+   a.o.getWorldPosition(pv); pv.project(C); a.el.style.left = ((pv.x+1)/2*W) + "px"; a.el.style.top = ((1-pv.y)/2*H) + "px"; }
+  if (on) requestAnimationFrame(frame); }
+ const pio = new IntersectionObserver(e => { const was = on; on = e[0].isIntersecting; if (on && !was){ last = performance.now(); requestAnimationFrame(frame); } }); pio.observe(box);
+}
 }
 </script>
 </body>
