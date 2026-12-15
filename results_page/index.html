@@ -364,11 +364,14 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
    <div class="seg" id="setSel" role="group" aria-label="Test set">
     <button type="button" data-v="euvp" aria-pressed="true">EUVP test</button>
     <button type="button" data-v="hicrd" aria-pressed="false">HICRD (unseen)</button>
+    <button type="button" data-v="uieb" aria-pressed="false">UIEB (no reference)</button>
    </div>
    <div class="seg" id="metSel" role="group" aria-label="Metric">
     <button type="button" data-v="PSNR" aria-pressed="true">PSNR</button>
     <button type="button" data-v="SSIM" aria-pressed="false">SSIM</button>
     <button type="button" data-v="LPIPS" aria-pressed="false">LPIPS</button>
+    <button type="button" data-v="UIQM" aria-pressed="false" hidden>UIQM</button>
+    <button type="button" data-v="UCIQE" aria-pressed="false" hidden>UCIQE</button>
    </div>
   </div>
   <p id="metNote" class="lead" style="margin-bottom:14px"></p>
@@ -390,6 +393,8 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
   <figcaption><b>EUVP:</b> all of our models remove the colour cast and are hard to tell apart; the published methods (columns 2–4) drift further from the reference colours.</figcaption></figure>
  <figure class="fig"><div class="scroll"><img src="img/qual_hicrd.jpg" alt="Grid of HICRD images restored by our models"></div>
   <figcaption><b>HICRD, never seen in training:</b> the single-pass models stay faithful. Diffusion <b>invents</b> red and orange corals that are not there; the CVAE keeps a green tint.</figcaption></figure>
+ <figure class="fig"><div class="scroll"><img src="img/qual_uieb.jpg" alt="Grid of real UIEB underwater photos restored by our models"></div>
+  <figcaption><b>UIEB, real photos with no clean version:</b> judged by eye. The autoencoder, GAN and diffusion push some scenes towards red; the no-skip autoencoder and the CVAE stay more natural.</figcaption></figure>
  <div class="two">
   <img src="img/ablation_diffusion.jpg" alt="Input, failed eps-diffusion, fixed v-diffusion and reference for four images">
   <div>
@@ -439,9 +444,15 @@ const R = {
  hicrd: [
   ["Input (no restoration)","inp",18.436,0.774,0.309],["AE","ours",24.090,0.871,0.255],["AE, no skips","ours",23.798,0.894,0.246],
   ["CVAE","ours",23.159,0.825,0.365],["cGAN","ours",23.491,0.865,0.292],["Diffusion (v)","ours",21.558,0.814,0.345],
-  ["Diffusion (ε, failed)","abl",15.444,0.810,0.358]]
+  ["Diffusion (ε, failed)","abl",15.444,0.810,0.358]],
+ uieb: [
+  ["Input (no restoration)","inp",0,0,0,2.522,0.343],["AE","ours",0,0,0,2.914,0.346],["AE, no skips","ours",0,0,0,2.876,0.336],
+  ["CVAE","ours",0,0,0,2.766,0.341],["cGAN","ours",0,0,0,2.831,0.336],["Diffusion (v)","ours",0,0,0,2.645,0.359],
+  ["Diffusion (ε, failed)","abl",0,0,0,3.017,0.293]]
 };
-const MI = {PSNR:[2,"dB, higher is better: how close every pixel is to the reference.",2],SSIM:[3,"higher is better: how well structure and contrast are kept.",3],LPIPS:[4,"lower is better: how different it looks to a person.",3]};
+const MI = {PSNR:[2,"dB, higher is better: how close every pixel is to the reference.",2],SSIM:[3,"higher is better: how well structure and contrast are kept.",3],LPIPS:[4,"lower is better: how different it looks to a person.",3],
+ UIQM:[5,"higher means more colourful, sharp and contrasty, judged on the image alone. UIEB has no clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: the failed diffusion model, with wrong colours, scores highest.",2],
+ UCIQE:[6,"higher means more colourful and contrasty, judged on the image alone. UIEB has no clean photos, so PSNR, SSIM and LPIPS cannot be computed. Treat with care: these scores reward strong colour, not correct colour.",3]};
 const RANK = [["AE, no skips",1.29],["AE",2.14],["CVAE",3.43],["cGAN",3.57],["Diffusion",4.57]];
 let set = "euvp", met = "PSNR", side = "best", img = 4;
 const $ = s => document.querySelector(s);
@@ -449,7 +460,7 @@ const $ = s => document.querySelector(s);
 function bars(){
  const [i, note, nd] = MI[met], lower = met === "LPIPS";
  const rows = R[set].slice().sort((a,b) => lower ? a[i]-b[i] : b[i]-a[i]);
- const max = Math.max(...rows.map(r => r[i])), min = met === "PSNR" ? 10 : met === "SSIM" ? 0.6 : 0;
+ const max = Math.max(...rows.map(r => r[i])), min = {PSNR:10, SSIM:0.6, LPIPS:0, UIQM:2, UCIQE:0.25}[met];
  const real = rows.filter(r => r[1] === "ours" || r[1] === "pub");
  const best = lower ? Math.min(...real.map(r => r[i])) : Math.max(...real.map(r => r[i]));
  $("#metNote").textContent = met + " " + note;
@@ -476,7 +487,10 @@ $("#right").addEventListener("click", e => { const b = e.target.closest("button"
 $("#sl").addEventListener("input", e => $("#cmp").style.setProperty("--x", e.target.value + "%"));
 function seg(id, fn){ $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
  for (const x of $(id).querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b)); fn(b.dataset.v); bars(); }); }
-seg("#setSel", v => set = v); seg("#metSel", v => met = v);
+seg("#setSel", v => { const was = set === "uieb"; set = v; const nr = v === "uieb";
+ if (nr !== was){ met = nr ? "UIQM" : "PSNR";
+  for (const x of $("#metSel").querySelectorAll("button")){ const isNR = x.dataset.v === "UIQM" || x.dataset.v === "UCIQE"; x.hidden = isNR !== nr; x.setAttribute("aria-pressed", String(x.dataset.v === met)); } } });
+seg("#metSel", v => met = v);
 bars(); rank(); pic();
 }
 </script>
