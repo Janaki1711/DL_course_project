@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underwater restoration results</title>
-<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, the dataset organisation, plain explanations of each model and each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
+<meta name="claude:search" content="A visual results page for a deep-learning course project on underwater image restoration. It compares an autoencoder, a conditional VAE, a conditional GAN and a diffusion model built on one shared U-Net, with a before/after slider, an interactive 3D U-Net you can rotate to see how each model differs, a diffusion noise slider, plain explanations of each metric, results bars and example restorations. A project showcase or results poster in ocean colours.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -74,12 +74,50 @@ nav a:hover,nav a:focus-visible{background:var(--sand)}
 .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}
 .diff div{border-top:2px solid var(--line);padding-top:14px}
 .diff p{color:var(--soft);font-size:15px}
+/* 3D network */
+.hero{position:relative;overflow:hidden}
+.hero .wrap{position:relative}
+#bub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tilt{perspective:900px}
+.tilt .cmp{transition:transform .25s ease-out;transform-style:preserve-3d}
+.dark{background:linear-gradient(180deg,#072a37,var(--sea));color:#eaf6f8}
+.dark .lead{color:#b9d6dd}
+.netgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.net{position:relative;height:clamp(360px,46vw,560px);border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#13556a,#06222d 75%);overflow:hidden;touch-action:pan-y;cursor:grab}
+.net:active{cursor:grabbing}
+.net canvas{display:block;width:100%;height:100%}
+.lbls{position:absolute;inset:0;pointer-events:none}
+.lbls span{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;white-space:nowrap;color:#fff;background:#04161dcc;padding:3px 8px;border-radius:99px;transition:opacity .3s}
+.lbls span.k{background:var(--coral)}
+.net .hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#9cc0c8;pointer-events:none}
+.net .nogl{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:#b9d6dd}
+.net.off .nogl{display:grid}
+.mbtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.mbtns button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #ffffff40;background:none;color:inherit;cursor:pointer}
+.mbtns button[aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
+.mpanel h3{font-size:24px;color:#fff;margin-bottom:6px}
+.mpanel .q{font-size:17px;color:#fff;font-weight:500;margin-bottom:8px}
+.mpanel p{color:#c3dde3;font-size:15px}
+.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.mstats div{background:#ffffff14;border-radius:10px;padding:10px 12px}
+.mstats b{display:block;font:700 22px/1.1 Sora,sans-serif;color:#fff}
+.mstats span{font-size:13px;color:#9cc0c8}
+.mpanel .out{display:flex;gap:10px;align-items:center;margin-top:16px}
+.mpanel .out img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+.mpanel .out p{font-size:14px}
+.pbtn{margin-top:14px;font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #ffffff40;background:none;color:inherit;cursor:pointer}
+/* noise slider */
+.noise{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:40px;padding:clamp(18px,3vw,32px);border-radius:14px;background:var(--sand)}
+.noise canvas{width:100%;aspect-ratio:240/236;border-radius:10px;display:block;background:#04161d}
+.noise input{width:100%;height:44px;accent-color:var(--coral)}
+.nread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.nread b{display:block;font:700 24px/1.1 Sora,sans-serif}
+.nread span{font-size:13px;color:var(--soft)}
+#nnote{color:var(--soft);font-size:15px;min-height:4.8em}
+#nnote b{color:var(--ink)}
+@media(max-width:900px){.netgrid,.noise{grid-template-columns:minmax(0,1fr)}.noise canvas{max-width:300px}}
+@media(prefers-reduced-motion:reduce){.tilt .cmp{transition:none}}
 /* models + metrics */
-.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-.mod{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
-.mod p{color:var(--soft);font-size:15px}
-.mod .q{color:var(--ink);font-weight:500}
-.mod .out{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 .mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .met{background:var(--sand);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:6px}
 .met .dir{align-self:flex-start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--bg)}
@@ -89,9 +127,8 @@ nav a:hover,nav a:focus-visible{background:var(--sand)}
 .met.warn .dir{color:var(--coral)}
 .tip{margin-top:18px;color:var(--soft);font-size:15px;max-width:80ch}
 .tip strong{color:var(--ink)}
-@media(max-width:1100px){.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:900px){.mods,.mets{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.mods,.mets{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.mets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mets{grid-template-columns:minmax(0,1fr)}}
 /* results */
 .res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .tg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
@@ -136,6 +173,7 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
 <body>
 
 <header class="band hero">
+ <canvas id="bub" aria-hidden="true"></canvas>
  <div class="wrap">
   <div>
    <h1>The simplest model restored underwater images best</h1>
@@ -148,13 +186,13 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
    </div>
   </div>
   <div>
-   <div class="cmp" id="cmp" style="--x:50%">
+   <div class="tilt"><div class="cmp" id="cmp" style="--x:50%">
     <img id="imB" alt="Restored image" src="img/e4_best.jpg">
     <img id="imA" class="top" alt="Degraded input image" src="img/e4_in.jpg">
     <div class="bar"></div>
     <span class="tag l">Degraded input</span><span class="tag r" id="tagR">AE, no skips (ours)</span>
     <input id="sl" type="range" min="0" max="100" value="50" aria-label="Drag to compare the degraded input with the restoration">
-   </div>
+   </div></div>
    <div class="ctrl">
     <div class="thumbs" id="thumbs"></div>
     <div class="seg" id="right" role="group" aria-label="Right side shows">
@@ -200,15 +238,30 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
  <p class="rules"><strong>Pairs matched by file name</strong> (all 2,000 HICRD pairs checked). <strong>No colour normalisation</strong>: the models must learn the colour correction themselves.</p>
 </div></section>
 
-<section class="band" id="models"><div class="wrap">
- <h2>The models, in one line each</h2>
- <p class="lead">All five take the underwater photo as input and use the same U-Net. Only the way they learn is different.</p>
- <div class="mods">
-  <div class="mod"><h3>Autoencoder</h3><p class="q">Make the output match the clean photo.</p><p>Learns directly from the error against the reference.</p><p class="out">Accurate and fast.</p></div>
-  <div class="mod"><h3>Autoencoder, no skips</h3><p class="q">Same, with the U-Net shortcuts removed.</p><p>Must redraw everything from the compressed summary, so it cannot copy the haze through.</p><p class="out">Best overall.</p></div>
-  <div class="mod"><h3>Conditional VAE</h3><p class="q">Allow several possible answers.</p><p>Adds a random code, so it can produce variations of the output.</p><p class="out">Good on EUVP, green tint on new water.</p></div>
-  <div class="mod"><h3>Conditional GAN</h3><p class="q">Fool a critic that spots fakes.</p><p>A second network judges real or fake; the restorer learns to look realistic.</p><p class="out">Realistic, slight brown shift.</p></div>
-  <div class="mod"><h3>Conditional diffusion</h3><p class="q">Start from noise, clean it in 50 steps.</p><p>Removes noise a little at a time, guided by the photo.</p><p class="out">Slowest; invents detail on new scenes.</p></div>
+<section class="band dark" id="models"><div class="wrap">
+ <h2>Inside the models</h2>
+ <p class="lead">The same U-Net sits inside every model. Pick a model to see what it adds, and drag the network to turn it. The dots are the image's information flowing through.</p>
+ <div class="netgrid">
+  <div class="net" id="net"><canvas id="netc"></canvas><div class="lbls" id="lbls"></div><span class="hint">Drag to rotate</span><div class="nogl">The 3D view needs WebGL, which this browser has turned off.</div></div>
+  <div class="mpanel">
+   <div class="mbtns" id="mbtns" role="group" aria-label="Model">
+    <button type="button" data-m="ae" aria-pressed="true">Autoencoder</button>
+    <button type="button" data-m="noskip" aria-pressed="false">AE, no skips</button>
+    <button type="button" data-m="vae" aria-pressed="false">VAE</button>
+    <button type="button" data-m="gan" aria-pressed="false">GAN</button>
+    <button type="button" data-m="diff" aria-pressed="false">Diffusion</button>
+   </div>
+   <h3 id="mName">Autoencoder</h3>
+   <p class="q" id="mQ"></p>
+   <p id="mHow"></p>
+   <div class="mstats">
+    <div><b id="mP1"></b><span>EUVP PSNR</span></div>
+    <div><b id="mP2"></b><span>HICRD PSNR</span></div>
+    <div><b id="mMs"></b><span>ms per image</span></div>
+   </div>
+   <div class="out"><img id="mImg" src="img/e4_ae.jpg" alt="This model's restoration of the example image"><p id="mOut"></p></div>
+   <button type="button" class="pbtn" id="pause" aria-pressed="false">Pause motion</button>
+  </div>
  </div>
 </div></section>
 
@@ -280,6 +333,21 @@ button:focus-visible,a:focus-visible,input:focus-visible+.bar{outline:3px solid 
    <p class="lead" style="margin-bottom:0">Predicting <b>v</b> instead forces the network to restore from the input at that step. Same network, same data: 23.9 dB. Curiously, the failed model scored the <b>highest</b> on UIQM, which shows no-reference metrics can mislead.</p>
   </div>
  </div>
+ <div class="noise">
+  <canvas id="noisec" aria-label="Reference image mixed with noise at the chosen step"></canvas>
+  <div>
+   <h3 style="font-size:22px;margin-bottom:6px">Try it: what diffusion works with at each step</h3>
+   <p style="color:var(--soft);font-size:15px">During training the clean image is mixed with noise by a fixed schedule (cosine, 1,000 steps). Slide to see how much of the image is left.</p>
+   <label for="tstep" style="display:block;margin-top:12px;font-weight:600">Step <span id="tval">0</span> of 1000</label>
+   <input id="tstep" type="range" min="0" max="1000" value="0">
+   <div class="nread">
+    <div><b id="nSig">100%</b><span>image left</span></div>
+    <div><b id="nNoi">0%</b><span>noise</span></div>
+    <div><b id="nAmp">×1</b><span>error blow-up in ε-prediction</span></div>
+   </div>
+   <p id="nnote"></p>
+  </div>
+ </div>
 </div></section>
 
 <section class="band" id="next" style="background:var(--sand)"><div class="wrap">
@@ -345,6 +413,192 @@ function seg(id, fn){ $(id).addEventListener("click", e => { const b = e.target.
  for (const x of $(id).querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b)); fn(b.dataset.v); bars(); }); }
 seg("#setSel", v => set = v); seg("#metSel", v => met = v);
 bars(); rank(); pic();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* hero bubbles */
+const bc = $("#bub"), bx = bc.getContext("2d");
+let bubs = [];
+function bSize(){ bc.width = bc.clientWidth; bc.height = bc.clientHeight;
+ bubs = Array.from({length: 34}, () => ({x: Math.random()*bc.width, y: Math.random()*bc.height, r: 1.5+Math.random()*4.5, v: 0.25+Math.random()*0.7, p: Math.random()*6})); }
+function bDraw(){ bx.clearRect(0,0,bc.width,bc.height); bx.strokeStyle = "rgba(255,255,255,0.22)"; bx.lineWidth = 1.2;
+ for (const b of bubs){ bx.beginPath(); bx.arc(b.x + Math.sin(b.p)*4, b.y, b.r, 0, 7); bx.stroke(); } }
+function bStep(){ for (const b of bubs){ b.y -= b.v; b.p += 0.02; if (b.y < -10){ b.y = bc.height+10; b.x = Math.random()*bc.width; } } bDraw(); if (heroOn) requestAnimationFrame(bStep); }
+let heroOn = false;
+const bro = new ResizeObserver(() => { bSize(); bDraw(); }); bro.observe(bc);
+if (!RM){ const hio = new IntersectionObserver(e => { const was = heroOn; heroOn = e[0].isIntersecting; if (heroOn && !was) requestAnimationFrame(bStep); }); hio.observe(bc); }
+
+/* tilt on the before/after card */
+const cmp = $("#cmp");
+if (!RM){
+ cmp.addEventListener("pointermove", e => { const r = cmp.getBoundingClientRect(); const x = (e.clientX-r.left)/r.width-0.5, y = (e.clientY-r.top)/r.height-0.5;
+  cmp.style.transform = `rotateY(${x*8}deg) rotateX(${-y*8}deg)`; });
+ cmp.addEventListener("pointerleave", () => cmp.style.transform = "");
+}
+
+/* model panel data */
+const M = {
+ ae:{n:"Autoencoder",q:"Make the output match the clean photo.",h:"Learns directly from its error against the reference. Skip connections carry fine detail straight across the U.",p:[25.79,24.09,6.8],img:"e4_ae",o:"Accurate and fast. Best on the unseen HICRD site by PSNR."},
+ noskip:{n:"Autoencoder, no skips",q:"Same, with the shortcuts removed.",h:"Everything must pass through the 32×32 bottleneck and be redrawn, so the blue haze cannot be copied across from the input.",p:[26.08,23.8,5.9],img:"e4_best",o:"Best overall: first on 5 of 7 factors, and the fastest."},
+ vae:{n:"Conditional VAE",q:"Allow several possible answers.",h:"A random code z joins the bottleneck, so the model can produce variations. At test time z is drawn at random.",p:[26.01,23.16,6.9],img:"e4_cvae",o:"Very good on EUVP; left a green tint on the unseen site."},
+ gan:{n:"Conditional GAN",q:"Fool a critic that spots fakes.",h:"A second network, the critic, judges small patches as real or fake. The restorer learns to look realistic as well as accurate.",p:[25.13,23.49,6.8],img:"e4_gan",o:"Realistic, with a slight brown colour shift."},
+ diff:{n:"Conditional diffusion",q:"Start from noise, clean it in 50 steps.",h:"The network takes a noisy image plus the photo, removes a little noise, and the loop runs 50 times.",p:[23.9,21.56,335],img:"e4_diff",o:"Slowest by far; invents corals on unseen scenes."}
+};
+let mode = "ae";
+function panel(){ const d = M[mode];
+ $("#mName").textContent = d.n; $("#mQ").textContent = d.q; $("#mHow").textContent = d.h; $("#mOut").textContent = d.o;
+ $("#mP1").textContent = d.p[0].toFixed(2); $("#mP2").textContent = d.p[1].toFixed(2); $("#mMs").textContent = d.p[2];
+ $("#mImg").src = `img/${d.img}.jpg`;
+ for (const b of document.querySelectorAll("#mbtns button")) b.setAttribute("aria-pressed", String(b.dataset.m === mode)); }
+
+/* 3D U-Net */
+const net = $("#net");
+let setMode3d = () => {}, paused = RM;
+if (!window.THREE){ net.classList.add("off"); }
+else {
+ const T = THREE, cv = $("#netc");
+ let R;
+ try { R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true}); } catch(e){ R = null; }
+ if (!R){ net.classList.add("off"); }
+ else {
+ R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = T.sRGBEncoding;
+ const S = new T.Scene(), C = new T.PerspectiveCamera(34, 1, 0.1, 100);
+ S.add(new T.HemisphereLight(0xe6fbff, 0x0b3d4f, 0.95));
+ const dl = new T.DirectionalLight(0xffffff, 0.75); dl.position.set(-5, 7, 9); S.add(dl);
+ const G = new T.Group(); S.add(G);
+ const rot = {x: 0.16, y: -0.5}, base = {x: 0.16, y: -0.5};
+ const V = (x, y, z=0) => new T.Vector3(x, y, z);
+ const res = [256,128,64,32], mult = [1,2,4,8];
+ const TL = new T.TextureLoader();
+ const tex = u => { const t = TL.load(u, () => draw()); t.encoding = T.sRGBEncoding; return t; };
+ function slab(x, y, i, col){
+  const h = 0.38 + res[i]/256*1.15, t = 0.14 + 0.09*mult[i];
+  const g = new T.BoxGeometry(t, h, h);
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({color: col, roughness: 0.45, metalness: 0.1}));
+  m.add(new T.LineSegments(new T.EdgesGeometry(g), new T.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35})));
+  m.position.set(x, y, 0); G.add(m); return m; }
+ const enc = [], dec = [];
+ for (let i = 0; i < 4; i++){ enc.push(slab(-3.3+0.75*i, 1.5-1.0*i, i, 0x2a8fa0)); dec.push(slab(3.3-0.75*i, 1.5-1.0*i, i, 0x52c7d1)); }
+ const bott = slab(0, -2.25, 3, 0x9fe3e8);
+ function plane(x, y, z, u, sz=1.6){ const m = new T.Mesh(new T.PlaneGeometry(sz, sz), new T.MeshBasicMaterial({map: tex(u), side: T.DoubleSide}));
+  m.position.set(x, y, z); m.rotation.y = 0.5; G.add(m); return m; }
+ const inP = plane(-5.0, 1.5, 0, "img/e4_in.jpg"), outP = plane(5.0, 1.5, 0, "img/e4_ae.jpg");
+ const outTex = {}; for (const k in M) outTex[k] = tex(`img/${M[k].img}.jpg`);
+ function tube(curve, col, r, op){ const m = new T.Mesh(new T.TubeGeometry(curve, 80, r, 8, false), new T.MeshBasicMaterial({color: col, transparent: true, opacity: op})); G.add(m); return m; }
+ const mainPts = [V(-5.0,1.5), V(-4.2,1.5), enc[0].position, enc[1].position, enc[2].position, enc[3].position, bott.position, dec[3].position, dec[2].position, dec[1].position, dec[0].position, V(4.2,1.5), V(5.0,1.5)];
+ const mainC = new T.CatmullRomCurve3(mainPts.map(p => p.clone()), false, "centripetal");
+ tube(mainC, 0xffffff, 0.018, 0.28);
+ const skipC = [], skipM = [];
+ for (let i = 0; i < 4; i++){ const a = enc[i].position, b = dec[i].position;
+  const c = new T.QuadraticBezierCurve3(a.clone(), V(0, a.y+0.55, -0.4), b.clone()); skipC.push(c); skipM.push(tube(c, 0xff6a3d, 0.028, 0.9)); }
+ // VAE z
+ const zS = new T.Mesh(new T.IcosahedronGeometry(0.32, 0), new T.MeshStandardMaterial({color: 0xf2a600, roughness: 0.4, flatShading: true})); zS.position.set(0, -3.55, 0); G.add(zS);
+ const zC = new T.LineCurve3(V(0,-3.55), V(0,-2.25)); const zT = tube(zC, 0xf2a600, 0.025, 0.8);
+ // GAN critic
+ const crit = new T.Mesh(new T.OctahedronGeometry(0.42, 0), new T.MeshStandardMaterial({color: 0xee7fac, roughness: 0.4, flatShading: true})); crit.position.set(5.0, -0.75, 0); G.add(crit);
+ const cC = new T.LineCurve3(V(5.0,0.65), V(5.0,-0.75)); const cT = tube(cC, 0xee7fac, 0.025, 0.8);
+ // diffusion noise + loop
+ const nCan = document.createElement("canvas"); nCan.width = nCan.height = 64; const nCtx = nCan.getContext("2d");
+ const nTex = new T.CanvasTexture(nCan);
+ function noiseFill(){ const d = nCtx.createImageData(64, 64); for (let i = 0; i < d.data.length; i += 4){ d.data[i] = Math.random()*255; d.data[i+1] = Math.random()*255; d.data[i+2] = Math.random()*255; d.data[i+3] = 255; } nCtx.putImageData(d, 0, 0); nTex.needsUpdate = true; }
+ noiseFill();
+ const nP = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({map: nTex, side: T.DoubleSide})); nP.position.set(-5.0, -0.5, 0); nP.rotation.y = 0.5; G.add(nP);
+ const nC = new T.LineCurve3(V(-5.0,-0.5), V(-3.3,1.5)); const nT = tube(nC, 0xffffff, 0.018, 0.5);
+ const loopC = new T.CatmullRomCurve3([V(5.0,2.35), V(3.2,3.55), V(0,3.9), V(-3.2,3.55), V(-5.0,2.35)]); const loopT = tube(loopC, 0x7fd8de, 0.03, 0.85);
+ // particles
+ const pg = new T.SphereGeometry(0.055, 10, 10);
+ const parts = [];
+ function addP(curve, n, grp, sp, col=0xffffff){ const mat = new T.MeshBasicMaterial({color: col}); for (let k = 0; k < n; k++){ const m = new T.Mesh(pg, mat); G.add(m); parts.push({m, curve, u: k/n, sp, grp}); } }
+ addP(mainC, 26, "main", 0.0016);
+ skipC.forEach(c => addP(c, 5, "skip", 0.0022, 0xffd2c2));
+ addP(zC, 4, "vae", 0.004, 0xffe08a); addP(cC, 4, "gan", 0.004, 0xffc4dc);
+ addP(nC, 4, "diff", 0.003); addP(loopC, 8, "diff", 0.0024, 0xc9f3f6);
+ // labels
+ const anchors = [];
+ function lab(text, pos, show, k=false){ const o = new T.Object3D(); o.position.copy(pos); G.add(o);
+  const el = document.createElement("span"); el.textContent = text; if (k) el.className = "k"; $("#lbls").appendChild(el); anchors.push({o, el, show}); }
+ const all = () => true;
+ lab("Underwater photo", V(-5.0, 2.65), all); lab("Restored", V(5.0, 2.65), all);
+ lab("Encoder: shrinks 256 → 32", V(-3.2, -0.9), all); lab("Decoder: rebuilds", V(3.0, -0.9), all);
+ lab("Bottleneck 32×32", V(0, -2.95), m => m !== "vae");
+ lab("Skip connections", V(0, 2.25, -0.4), m => m !== "noskip", true);
+ lab("Random code z", V(0, -4.15), m => m === "vae", true);
+ lab("Critic: real or fake?", V(5.0, -1.45), m => m === "gan", true);
+ lab("Noise", V(-6.1, -0.5), m => m === "diff");
+ lab("Repeat × 50 steps", V(0, 4.25), m => m === "diff", true);
+ const vis = {main: () => true, skip: m => m !== "noskip", vae: m => m === "vae", gan: m => m === "gan", diff: m => m === "diff"};
+ setMode3d = () => {
+  skipM.forEach(t => t.visible = mode !== "noskip");
+  zS.visible = zT.visible = mode === "vae"; crit.visible = cT.visible = mode === "gan";
+  nP.visible = nT.visible = loopT.visible = mode === "diff";
+  for (const p of parts) p.m.visible = vis[p.grp](mode);
+  outP.material.map = outTex[mode]; outP.material.needsUpdate = true;
+  draw(); };
+ const pv = new T.Vector3();
+ function draw(){
+  G.rotation.set(rot.x, rot.y, 0);
+  for (const p of parts) p.m.position.copy(p.curve.getPointAt(p.u));
+  R.render(S, C);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  for (const a of anchors){ const on = a.show(mode); a.el.style.opacity = on ? 1 : 0; if (!on) continue;
+   a.o.getWorldPosition(pv); pv.project(C); a.el.style.left = ((pv.x+1)/2*w) + "px"; a.el.style.top = ((1-pv.y)/2*h) + "px"; } }
+ function size(){ const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); C.aspect = w/h;
+  C.position.set(0, 0.35, w/h < 1 ? 23 : w/h < 1.4 ? 17.5 : 15); C.lookAt(0, 0.25, 0); C.updateProjectionMatrix(); draw(); }
+ const nro = new ResizeObserver(size); nro.observe(cv);
+ // drag to rotate
+ let drag = null;
+ net.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, rx: rot.x, ry: rot.y}; net.setPointerCapture(e.pointerId); });
+ net.addEventListener("pointermove", e => { if (!drag) return; rot.y = drag.ry + (e.clientX-drag.x)*0.008; rot.x = Math.max(-0.6, Math.min(0.8, drag.rx + (e.clientY-drag.y)*0.006)); if (paused) draw(); });
+ const end = () => drag = null; net.addEventListener("pointerup", end); net.addEventListener("pointercancel", end);
+ // loop
+ let netOn = false, tick = 0;
+ function loop(){ if (!netOn || paused) return;
+  for (const p of parts) p.u = (p.u + p.sp) % 1;
+  if (!drag){ rot.x += (base.x - rot.x)*0.01; rot.y += (base.y + Math.sin(performance.now()/4000)*0.18 - rot.y)*0.01; }
+  if (mode === "diff" && ++tick % 6 === 0) noiseFill();
+  if (mode === "vae") zS.rotation.y += 0.02;
+  if (mode === "gan") crit.rotation.y += 0.02;
+  draw(); requestAnimationFrame(loop); }
+ const nio = new IntersectionObserver(e => { const was = netOn; netOn = e[0].isIntersecting; if (netOn && !was) requestAnimationFrame(loop); }); nio.observe(net);
+ $("#pause").addEventListener("click", e => { paused = !paused; e.currentTarget.textContent = paused ? "Play motion" : "Pause motion"; e.currentTarget.setAttribute("aria-pressed", String(paused)); if (!paused) requestAnimationFrame(loop); });
+ if (RM){ $("#pause").textContent = "Play motion"; $("#pause").setAttribute("aria-pressed", "true"); }
+ }
+}
+$("#mbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; panel(); setMode3d(); });
+panel(); setMode3d();
+
+/* diffusion noise slider */
+const AB = (() => { const f = t => Math.cos((t/1000 + 0.008)/1.008*Math.PI/2)**2; let a = 1; const out = [];
+ for (let i = 0; i < 1000; i++){ const beta = Math.min(1 - f(i+1)/f(i), 0.999); a *= 1 - beta; out.push(a); } return out; })();
+const nc = $("#noisec"), nx = nc.getContext("2d", {willReadFrequently: true}), src = new Image();
+let basePx = null, gauss = null;
+function pct(x){ return x >= 10 ? x.toFixed(0)+"%" : x >= 0.1 ? x.toFixed(1)+"%" : x.toPrecision(2)+"%"; }
+function nDraw(){
+ const t = +$("#tstep").value, ab = t === 0 ? 1 : AB[t-1], sa = Math.sqrt(ab), sn = Math.sqrt(1-ab);
+ $("#tval").textContent = t; $("#nSig").textContent = pct(sa*100); $("#nNoi").textContent = pct(sn*100);
+ $("#nAmp").textContent = "×" + Math.round(1/sa).toLocaleString("en-US");
+ $("#nnote").innerHTML = t < 300 ? "Mostly image. Easy for any version of the model."
+  : t < 900 ? "Image and noise are mixed. The model has to separate them."
+  : "<b>Almost pure noise.</b> To get the image back, ε-prediction divides by the tiny amount of image left, so any error is multiplied by the number above. That is why our first diffusion model failed. v-prediction asks for the image directly here, which fixed it.";
+ if (!basePx) return;
+ const o = nx.createImageData(basePx.width, basePx.height), d = basePx.data, q = o.data;
+ for (let i = 0, j = 0; i < d.length; i += 4, j += 3){
+  for (let c = 0; c < 3; c++){ const x0 = d[i+c]/127.5 - 1; q[i+c] = (sa*x0 + sn*gauss[j+c] + 1)*127.5; }
+  q[i+3] = 255; }
+ nx.putImageData(o, 0, 0); }
+src.onload = () => { nc.width = src.naturalWidth; nc.height = src.naturalHeight; nx.drawImage(src, 0, 0);
+ try { basePx = nx.getImageData(0, 0, nc.width, nc.height); } catch(e){ basePx = null; }
+ if (basePx){ const n = nc.width*nc.height*3; gauss = new Float32Array(n);
+  for (let i = 0; i < n; i++){ const u = 1 - Math.random(), v = Math.random(); gauss[i] = Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); } }
+ nDraw(); };
+src.src = "img/e4_gt.jpg";
+$("#tstep").addEventListener("input", nDraw);
+nDraw();
 }
 </script>
 </body>
